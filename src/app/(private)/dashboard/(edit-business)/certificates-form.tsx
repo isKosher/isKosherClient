@@ -1,10 +1,10 @@
 "use client";
 import type React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { UserOwnedBusinessResponse } from "@/types";
-import { Plus, Trash2 } from "lucide-react";
+import { FileText, Loader2, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileUploader } from "@/components/file-uploader";
@@ -12,6 +12,19 @@ import { FileUploaderType, FolderType, StorageProvider, type FileUploadResponse 
 import { addBusinessCertificate, deleteBusinessCertificate } from "@/app/actions/dashboardAction";
 import KosherCertificateViewer from "@/components/Kosher-certificate-viewer";
 import { deleteFile } from "@/app/actions/uploadsAction";
+import {
+  CERTIFICATE_STATUS_LABEL,
+  certificateStatus,
+  formatHebrewDate,
+  type CertificateStatus,
+} from "@/lib/kosher";
+
+const STATUS_BADGE: Record<CertificateStatus, NonNullable<BadgeProps["variant"]>> = {
+  valid: "valid",
+  expiring: "notice",
+  expired: "expired",
+  undated: "secondary",
+};
 
 type CertificatesFormProps = {
   business: UserOwnedBusinessResponse;
@@ -41,6 +54,7 @@ export default function CertificatesForm({ business, onClose }: CertificatesForm
     deleting: null,
   });
   const [error, setError] = useState<string | null>(null);
+  const fieldId = useId();
 
   const handleRemoveCertificate = async (id: string) => {
     try {
@@ -132,121 +146,147 @@ export default function CertificatesForm({ business, onClose }: CertificatesForm
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <Label className="text-[#1A365D] text-lg">תעודות כשרות</Label>
+    <div className="space-y-6 text-ink" dir="rtl">
+      <section className="space-y-4" aria-labelledby={`${fieldId}-heading`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h3 id={`${fieldId}-heading`} className="text-sm font-semibold text-ink">
+              תעודות כשרות
+            </h3>
+            <p className="text-xs text-ink-3">תעודות הכשרות של העסק ותאריכי התוקף שלהן</p>
+          </div>
           {!isAdding && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-[#1A365D] border-sky-200"
-              onClick={() => setIsAdding(true)}
-            >
-              <Plus className="h-4 w-4 ml-1" /> הוסף תעודה
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsAdding(true)}>
+              <Plus aria-hidden /> הוספת תעודה
             </Button>
           )}
         </div>
 
         {isAdding && (
-          <Card className="border-sky-200 mb-4">
-            <CardContent className="p-4 space-y-3">
-              <FileUploader
-                label="תעודת כשרות"
-                value={certificateFile}
-                onChange={handleCertificateFileChange}
-                uploaderType={FileUploaderType.IMAGE}
-                folderType={FolderType.CERTIFICATES}
-                direction="rtl"
-                uploadedInfo={uploadedInfo}
-              />
+          <div
+            className="space-y-5 rounded-lg border border-line-strong bg-paper/50 p-4"
+            role="group"
+            aria-label="הוספת תעודת כשרות"
+          >
+            <FileUploader
+              label="תעודת כשרות"
+              value={certificateFile}
+              onChange={handleCertificateFileChange}
+              uploaderType={FileUploaderType.IMAGE}
+              folderType={FolderType.CERTIFICATES}
+              direction="rtl"
+              uploadedInfo={uploadedInfo}
+            />
 
-              <div>
-                <Label className="text-[#1A365D]">תאריך תפוגה</Label>
-                <Input
-                  type="date"
-                  className="border-sky-200 focus:border-sky-500 mt-1"
-                  value={newCertificate.expiration_date}
-                  onChange={(e) => setNewCertificate({ ...newCertificate, expiration_date: e.target.value })}
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCancelAdd}
-                  className="border-gray-300"
-                  disabled={loadingStates.adding}
-                >
-                  ביטול
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="bg-[#1A365D] hover:bg-[#2D4A6D]"
-                  onClick={handleAddCertificate}
-                  disabled={loadingStates.adding}
-                >
-                  {loadingStates.adding ? (
-                    <>
-                      <span className="ml-2">מוסיף...</span>
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    </>
-                  ) : (
-                    "הוסף"
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldId}-expiration`} className="text-ink">
+                תאריך תפוגה
+              </Label>
+              <Input
+                id={`${fieldId}-expiration`}
+                type="date"
+                dir="ltr"
+                className="text-end"
+                value={newCertificate.expiration_date}
+                onChange={(e) => setNewCertificate({ ...newCertificate, expiration_date: e.target.value })}
+              />
+              <p className="text-xs text-ink-3">התאריך האחרון שבו התעודה בתוקף</p>
+            </div>
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCancelAdd}
+                disabled={loadingStates.adding}
+              >
+                ביטול
+              </Button>
+              <Button type="button" size="sm" onClick={handleAddCertificate} disabled={loadingStates.adding}>
+                {loadingStates.adding ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden />
+                    <span>מוסיף...</span>
+                  </>
+                ) : (
+                  "הוספה"
+                )}
+              </Button>
+            </div>
+          </div>
         )}
 
-        <div className="space-y-3">
-          {certificates.map((certificate) => (
-            <Card key={certificate.id} className="border-sky-200">
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h4 className="font-medium text-[#1A365D]">תעודת כשרות</h4>
-                    <p className="text-[#2D4A6D] text-sm">
-                      בתוקף עד: {new Date(certificate.expiration_date).toLocaleDateString("he-IL")}
+        {certificates.length === 0 && !isAdding && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
+            <FileText className="h-5 w-5 text-ink-3" aria-hidden />
+            <p className="text-sm text-ink-3">עדיין לא הועלו תעודות כשרות</p>
+          </div>
+        )}
+
+        {certificates.length > 0 && (
+        <ul className="space-y-3">
+          {certificates.map((certificate) => {
+            const status = certificateStatus(certificate);
+            const expirationLabel = formatHebrewDate(certificate.expiration_date) ?? certificate.expiration_date;
+            return (
+              <li
+                key={certificate.id}
+                className="flex items-start justify-between gap-3 rounded-lg border border-line bg-paper/50 p-4"
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-3">
+                    <FileText className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-medium text-ink">תעודת כשרות</h4>
+                      <Badge variant={STATUS_BADGE[status]} className="rounded-full">
+                        {CERTIFICATE_STATUS_LABEL[status]}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-ink-2">
+                      {status === "expired" ? "פגה ב־" : status === "undated" ? "תאריך תוקף: " : "בתוקף עד "}
+                      {expirationLabel ?? "לא צוין תאריך"}
                     </p>
                     <KosherCertificateViewer certificateUrl={certificate.certificate} variant="link" />
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                    onClick={() => handleRemoveCertificate(certificate.id)}
-                    disabled={loadingStates.deleting === certificate.id || isAdding}
-                  >
-                    {loadingStates.deleting === certificate.id ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent"></div>
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="shrink-0 text-ink-3 hover:bg-expired-tint hover:text-expired"
+                  onClick={() => handleRemoveCertificate(certificate.id)}
+                  disabled={loadingStates.deleting === certificate.id || isAdding}
+                  aria-label={expirationLabel ? `מחיקת תעודת הכשרות (תאריך תוקף ${expirationLabel})` : "מחיקת תעודת הכשרות"}
+                >
+                  {loadingStates.deleting === certificate.id ? (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  ) : (
+                    <Trash2 aria-hidden />
+                  )}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+        )}
+      </section>
+
+      {error && (
+        <div className="rounded-lg bg-expired-tint px-3 py-2.5 text-sm text-expired" role="alert">
+          {error}
         </div>
-      </div>
+      )}
 
-      {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm border border-red-200">{error}</div>}
-
-      <div className="flex justify-start pt-4">
+      <div className="dialog-actions flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
           onClick={() => onClose(true)}
-          className="border-gray-300"
           disabled={Object.values(loadingStates).some(Boolean) || isAdding}
         >
-          סגור
+          סגירה
         </Button>
       </div>
     </div>

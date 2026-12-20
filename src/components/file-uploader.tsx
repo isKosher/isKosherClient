@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
 import type React from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Upload, X, FileIcon, ImageIcon, Loader2 } from "lucide-react";
+import { Upload, X, FileIcon, ImageIcon, Loader2, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { uploadFile, deleteFile } from "@/app/actions/uploadsAction";
 import { UPLOAD_COOLDOWN, UPLOAD_DELAY } from "@/lib/constants";
@@ -37,6 +37,9 @@ export function FileUploader({
   const [lastUploadTime, setLastUploadTime] = useState<number>(0);
   const [uploadTimeout, setUploadTimeout] = useState<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const baseId = useId();
+  const labelId = `${baseId}-label`;
+  const hintId = `${baseId}-hint`;
 
   // Generate messages based on language and type
   const messages = generateFileMessages(uploaderType, maxSizeMB, direction);
@@ -67,9 +70,9 @@ export function FileUploader({
 
   const getFileIcon = () => {
     if (value?.type?.startsWith("image/")) {
-      return <ImageIcon className="h-12 w-12 text-sky-500" />;
+      return <ImageIcon className="h-10 w-10 text-ink-3" aria-hidden="true" />;
     }
-    return <FileIcon className="h-12 w-12 text-sky-500" />;
+    return <FileIcon className="h-10 w-10 text-ink-3" aria-hidden="true" />;
   };
 
   const handleFileChange = async (file: File | null) => {
@@ -242,16 +245,23 @@ export function FileUploader({
 
   return (
     <div className={className} dir={direction}>
-      <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-[#1A365D]">
+      <label id={labelId} className="text-sm font-medium leading-snug text-ink">
         {label}
       </label>
-      <div className="space-y-2 mt-2">
+      <div className="mt-1.5 space-y-2">
         {!preview && (
           <div
+            role="button"
+            tabIndex={isBusy ? -1 : 0}
+            aria-labelledby={labelId}
+            aria-describedby={hintId}
+            aria-disabled={isBusy}
             className={cn(
-              "border-2 border-dashed rounded-lg p-6 text-center transition-colors",
-              dragActive ? "border-sky-500 bg-sky-50" : "border-sky-200 hover:border-sky-300 hover:bg-sky-50/50",
-              isBusy ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+              "group rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              dragActive
+                ? "border-primary bg-primary-tint/40"
+                : "border-line-strong bg-paper hover:border-primary hover:bg-primary-tint/40",
+              isBusy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
             )}
             onDragEnter={handleDrag}
             onDragLeave={handleDrag}
@@ -262,13 +272,34 @@ export function FileUploader({
                 inputRef.current?.click();
               }
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                if (!isBusy) {
+                  inputRef.current?.click();
+                }
+              }
+            }}
           >
-            <div className="flex flex-col items-center justify-center gap-2">
-              <Upload className="h-10 w-10 text-sky-500" />
-              <div className="text-sm text-gray-600">
-                <span className="font-medium text-sky-600">{messages.clickToUpload}</span> {messages.dragHere}
+            <div className="flex flex-col items-center justify-center gap-3">
+              <span
+                className={cn(
+                  "flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface text-primary transition-colors",
+                  dragActive && "border-primary/30"
+                )}
+                aria-hidden="true"
+              >
+                <Upload className="h-5 w-5" />
+              </span>
+              <div className="text-sm text-ink-2">
+                <span className="font-semibold text-primary underline-offset-4 group-hover:underline">
+                  {messages.clickToUpload}
+                </span>{" "}
+                {messages.dragHere}
               </div>
-              <p className="text-xs text-gray-500">{messages.fileTypes}</p>
+              <p id={hintId} className="text-xs text-ink-3">
+                {messages.fileTypes}
+              </p>
             </div>
             <input
               ref={inputRef}
@@ -281,61 +312,77 @@ export function FileUploader({
           </div>
         )}
         {preview && (
-          <div className="relative border rounded-lg overflow-hidden">
-            <div className="aspect-video relative">
+          <div className="relative overflow-hidden rounded-xl border border-line bg-sunken">
+            <div className="relative aspect-video">
               {preview === "document-preview" ? (
-                <div className="flex items-center justify-center h-full bg-gray-100">
-                  <div className="text-center">
+                <div className="flex h-full items-center justify-center bg-sunken">
+                  <div className="px-4 text-center">
                     <div className="flex justify-center">{getFileIcon()}</div>
-                    <p className="mt-2 text-sm text-gray-600">{value?.name || "מסמך"}</p>
+                    <p className="mt-2 break-all text-sm text-ink-2">{value?.name || "מסמך"}</p>
                   </div>
                 </div>
               ) : (
-                <Image src={preview} alt="Preview" fill className="object-contain" />
+                <Image src={preview} alt={label ? `תצוגה מקדימה: ${label}` : "תצוגה מקדימה של הקובץ"} fill className="object-contain" />
               )}
             </div>
             <Button
               type="button"
-              variant="destructive"
+              variant="outline"
               size="icon"
-              className="absolute top-2 right-2 h-8 w-8 rounded-full"
+              className="absolute end-2 top-2 h-9 w-9 rounded-full shadow-lift hover:border-expired/30 hover:bg-expired-tint hover:text-expired"
               onClick={handleRemove}
               disabled={isBusy}
+              aria-label="הסרת הקובץ"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </Button>
             {isCompressing && (
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                <div className="bg-white p-3 rounded-md flex items-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
-                  <span className="text-sm font-medium">מעבד תמונה...</span>
+              <div className="absolute inset-0 flex items-center justify-center bg-ink/35 p-4" role="status" aria-live="polite">
+                <div className="flex w-full max-w-[14rem] flex-col gap-2.5 rounded-lg border border-line bg-surface px-4 py-3 shadow-float">
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                    <span className="text-sm font-medium text-ink">מעבד תמונה...</span>
+                  </div>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+                    <div className="h-full w-full animate-pulse rounded-full bg-primary/70" />
+                  </div>
                 </div>
               </div>
             )}
             {isUploading && (
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                <div className="bg-white p-3 rounded-md flex items-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-sky-500" />
-                  <span className="text-sm font-medium">{messages.uploading}</span>
+              <div className="absolute inset-0 flex items-center justify-center bg-ink/35 p-4" role="status" aria-live="polite">
+                <div className="flex w-full max-w-[14rem] flex-col gap-2.5 rounded-lg border border-line bg-surface px-4 py-3 shadow-float">
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                    <span className="text-sm font-medium text-ink">{messages.uploading}</span>
+                  </div>
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-sunken" aria-hidden="true">
+                    <div className="h-full w-full animate-pulse rounded-full bg-primary" />
+                  </div>
                 </div>
               </div>
             )}
             {isDeleting && (
-              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                <div className="bg-white p-3 rounded-md flex items-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin text-red-500" />
-                  <span className="text-sm font-medium">{messages.deleting}</span>
+              <div className="absolute inset-0 flex items-center justify-center bg-ink/35 p-4" role="status" aria-live="polite">
+                <div className="flex items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 shadow-float">
+                  <Loader2 className="h-4 w-4 animate-spin text-expired" aria-hidden="true" />
+                  <span className="text-sm font-medium text-ink">{messages.deleting}</span>
                 </div>
               </div>
             )}
             {fileInfo && !isBusy && (
-              <div className="absolute bottom-2 left-2 bg-green-100 text-green-800 text-xs px-2 py-1 rounded-md">
+              <div className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-full bg-valid-tint px-2.5 py-1 text-xs font-medium text-valid shadow-lift">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
                 {messages.uploadSuccess}
               </div>
             )}
           </div>
         )}
-        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className="text-xs font-medium text-destructive">
+            {error}
+          </p>
+        )}
         {fileInfo && <input type="hidden" name="uploadedFileId" value={fileInfo.id} />}
       </div>
     </div>

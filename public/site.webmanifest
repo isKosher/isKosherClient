@@ -3,8 +3,8 @@
   "short_name": "isKosher",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
+  "background_color": "#F8F5EF",
+  "theme_color": "#1B2A4A",
   "icons": [
     {
       "src": "/favicon.ico",
@@ -16,5 +16,8 @@
       "sizes": "16x16 32x32 48x48",
       "type": "image/x-icon"
     }
-  ]
+  ],
+  "lang": "he",
+  "dir": "rtl",
+  "description": "מדריך המסעדות הכשרות של ישראל"
 }

@@ -4,86 +4,181 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
+/* ==========================================================================
+   isKosher design tokens — "Midnight & Gilt"
+   Warm ivory paper · midnight navy · antique gold · charcoal ink,
+   plus the kashrut category colors (meat / dairy / parve) and certificate
+   status colors. Every text pairing below meets WCAG AA (4.5:1).
+   Values are HSL triplets so Tailwind can apply alpha (e.g. bg-primary/10).
+   ========================================================================== */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    /* Neutrals — warm ivory paper, charcoal ink with a navy undertone */
+    --paper: 40 39% 95.5%; /* #F8F5EF page background */
+    --surface: 45 100% 99.2%; /* #FFFEFB cards */
+    --sunken: 40 27% 91.4%; /* #EFEBE3 wells, skeletons */
+    --line: 39 24% 86.1%; /* #E4DED3 hairlines */
+    --line-strong: 39 18% 75.1%; /* #CBC3B4 */
+    --ink: 220 31% 11.4%; /* #141A26 text (16:1 on paper) */
+    --ink-2: 222 16% 27.6%; /* #3B4252 secondary text (9.3:1) */
+    --ink-3: 222 12% 38.6%; /* #575E6E muted text (6:1 on paper, 5.5:1 on sunken) */
+
+    /* Brand */
+    --primary: 221 47% 19.8%; /* #1B2A4A midnight navy */
+    --primary-hover: 221 51% 14.3%; /* #121E37 */
+    --primary-tint: 222 26% 92.5%; /* #E7EAF1 */
+    --primary-foreground: 45 100% 99.2%;
+    --gold: 39 45% 47.6%; /* #B08A43 antique gold (ornament, icons: 3.2:1) */
+    --gold-ink: 40 63% 29.4%; /* #7A5A1C gold text on light (5.8:1) */
+    --gold-tint: 42 57% 91%; /* #F5EDDB notices, highlights */
+    --gold-light: 40 54% 70%; /* #DCC089 gold text on navy (8.1:1) */
+    --field: 39 8% 51%; /* #8C8578 form-field borders: ≥3:1 on surface and paper (WCAG 1.4.11) */
+
+    /* Kashrut categories — the Israeli kitchen convention: red / blue / green */
+    --meat: 3 58% 39.2%; /* #9E2F2A */
+    --meat-tint: 8 58% 92.5%;
+    --dairy: 198 66% 31.4%; /* #1B6585 cerulean — kept clear of the navy brand hue */
+    --dairy-tint: 195 48% 91.8%;
+    --parve: 86 47% 28.2%; /* #4D6A26 olive */
+    --parve-tint: 79 37% 90%;
+
+    /* Certificate status (expiring uses the gold notice pair) */
+    --valid: 151 59% 27.5%; /* #1D6F47 */
+    --valid-tint: 141 36% 90.8%;
+    --expired: 3 71% 41%; /* #B3261E */
+    --expired-tint: 6 71% 94.5%;
+
+    /* shadcn/ui semantic mapping */
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --secondary: var(--sunken);
+    --secondary-foreground: var(--ink);
+    --muted: var(--sunken);
+    --muted-foreground: var(--ink-3);
+    --accent: var(--primary-tint);
+    --accent-foreground: var(--primary);
+    --destructive: var(--expired);
+    --destructive-foreground: 0 0% 100%;
+    --border: var(--line);
+    --input: var(--field);
+    --ring: var(--primary);
+
+    --chart-1: 221 47% 30%;
+    --chart-2: 39 45% 47.6%;
+    --chart-3: 198 66% 36%;
+    --chart-4: 3 58% 45%;
+    --chart-5: 86 47% 35%;
+
+    --radius: 0.625rem;
+    --header-h: 4rem;
   }
 
-  .bg-pattern {
-    background-color: #edf2f7;
-    background: url("/bg.jpeg");
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center center;
+  .dark {
+    --paper: 222 30% 8%;
+    --surface: 222 26% 11%;
+    --sunken: 222 22% 15%;
+    --line: 222 16% 21%;
+    --line-strong: 222 13% 29%;
+    --ink: 40 40% 94%;
+    --ink-2: 40 10% 78%;
+    --ink-3: 40 6% 64%;
+    --primary: 40 54% 70%;
+    --primary-hover: 40 54% 78%;
+    --primary-tint: 222 24% 18%;
+    --primary-foreground: 222 30% 8%;
+    --gold-tint: 40 35% 14%;
+    --gold-ink: 40 60% 72%;
   }
-  .bg-pattern2 {
-    background-color: #edf2f7;
-    background: url("/bg2.jpeg");
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center center;
+
+  * {
+    @apply border-border;
   }
-  .custom-gradient {
-    mask-image: linear-gradient(to top, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0));
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-h) + 1rem);
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "kern";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.16);
+  }
+
+  /* One consistent, highly visible focus indicator for keyboard users. */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Numbers, phone numbers and distances keep their natural LTR order inside RTL text. */
+  .ltr-nums {
+    direction: ltr;
+    unicode-bidi: isolate;
   }
 
   .hebrew-side {
     direction: rtl;
     text-align: right;
+  }
+}
+
+@layer components {
+  /* Editorial eyebrow label used above section titles */
+  .eyebrow {
+    @apply text-xs font-semibold tracking-normal text-gold-ink;
+  }
+
+  /* Form actions pinned to the bottom of a scrolling dialog body (dashboard edit dialog). */
+  .dialog-actions {
+    @apply sticky bottom-0 z-10 -mx-5 border-t border-line bg-surface px-5 py-4 sm:-mx-6 sm:px-6;
+  }
+
+  /* Hide scrollbars on horizontal chip rails while keeping them scrollable */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Shimmer used by skeleton placeholders */
+  .shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--surface) / 0.65), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  /* Legacy alias: brand display face */
+  .is-kosher-font {
+    font-family: var(--font-display);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(-100%);
   }
 }
 
@@ -142,9 +237,7 @@ body {
     transform: translateY(-10px);
   }
 }
-.is-kosher-font {
-  font-family: var(--font-yatra-one);
-}
+
 .collapsible-content[data-state="open"] {
   animation: slideDown 200ms ease-out;
 }
@@ -153,83 +246,71 @@ body {
   animation: slideUp 200ms ease-out;
 }
 
-.wave-box {
-  background: radial-gradient(100% 58% at top, transparent 99%, #1a365d) calc(0 * 100% / 3) 0/50.1% 180%,
-    radial-gradient(100% 58% at bottom, #1a365d 99%, transparent) calc(3 * 100% / 3) 0/50.1% 180%,
-    radial-gradient(100% 58% at top, transparent 99%, #1a365d) calc(6 * 100% / 3) 0/50.1% 180%,
-    radial-gradient(100% 58% at bottom, #1a365d 99%, transparent) calc(9 * 100% / 3) 0/50.1% 180%,
-    linear-gradient(#1a365d, #1a365d) bottom/100% 0%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  display: inline-block;
-  padding: 20px;
-  font-weight: bold;
-  animation: waveMove 0.5s infinite linear, waveUp 3s infinite linear alternate;
+/* ==========================================================================
+   Leaflet — keep map internals LTR inside the RTL document, match the brand.
+   ========================================================================== */
+.leaflet-container {
+  direction: ltr;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background: hsl(var(--sunken));
+  z-index: 0;
 }
-
-@keyframes waveMove {
-  to {
-    background-position: calc(-6 * 100% / 3) 0, calc(-3 * 100% / 3) 0, calc(0 * 100% / 3) 0, calc(3 * 100% / 3) 0,
-      bottom;
-  }
+.leaflet-control-zoom a {
+  color: hsl(var(--ink)) !important;
 }
-
-@keyframes waveUp {
-  to {
-    background-size: 50.1% 20%, 50.1% 20%, 50.1% 20%, 50.1% 20%, 100% 80%;
-  }
+.leaflet-control-attribution {
+  font-size: 10px;
 }
-
-/* RTL Support */
-[dir="rtl"] .form-control {
-  text-align: right;
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius);
+  box-shadow: 0 12px 32px -8px hsl(222 38% 12% / 0.25);
 }
-
-[dir="rtl"] .form-label {
-  text-align: right;
-}
-
-[dir="rtl"] .popover-content {
-  text-align: right;
-}
-
-[dir="rtl"] .command-input {
-  text-align: right;
-}
-
-[dir="rtl"] .command-item {
-  text-align: right;
-}
-
-[dir="rtl"] .badge {
-  direction: rtl;
-}
-
-[dir="rtl"] .tooltip {
-  direction: rtl;
-}
-
-/* RTL Support for Dialog */
-[dir="rtl"] .dialog {
+.leaflet-popup-content {
   direction: rtl;
   text-align: right;
+  margin: 12px 14px;
 }
 
-[dir="rtl"] .dialog-header {
-  text-align: right;
+/* Custom map pin (rendered via L.divIcon) */
+.ik-pin {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px 999px 999px 0;
+  transform: rotate(-45deg);
+  background: hsl(var(--primary));
+  border: 2px solid hsl(var(--surface));
+  box-shadow: 0 4px 10px hsl(222 38% 12% / 0.3);
+  transition: transform 150ms ease, background 150ms ease;
+}
+.ik-pin > span {
+  transform: rotate(45deg);
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: hsl(var(--gold));
+}
+.ik-pin--active {
+  background: hsl(var(--gold));
+  transform: rotate(-45deg) scale(1.18);
+}
+.ik-pin--active > span {
+  background: hsl(var(--primary-foreground));
+}
+.ik-pin--user {
+  border-radius: 999px;
+  transform: none;
+  width: 18px;
+  height: 18px;
+  /* the conventional "you are here" blue, distinct from the navy pins */
+  background: hsl(212 78% 46%);
+  box-shadow: 0 0 0 6px hsl(212 78% 46% / 0.2);
 }
 
-[dir="rtl"] .dialog-body {
-  text-align: right;
-}
-
-[dir="rtl"] .dialog-footer {
-  text-align: right;
-}
-
-/* Sonner Toast Styles */
+/* ==========================================================================
+   Sonner toasts (RTL)
+   ========================================================================== */
 [data-sonner-toaster][dir="rtl"] {
   --normal-width: 360px;
   --offset: 16px;
@@ -240,6 +321,7 @@ body {
   --offset: 16px;
   direction: rtl;
   text-align: right;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 
 [data-sonner-toaster][dir="rtl"] [data-sonner-toast] [data-icon] {
@@ -250,4 +332,52 @@ body {
 [data-sonner-toaster][dir="rtl"] [data-close-button] {
   margin-right: auto;
   margin-left: 0;
+}
+
+/* Floating mobile action bars must not cover the footer. */
+@media (max-width: 767px) {
+  body:has([data-mobile-bar]) #contact-Us {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:has([data-mobile-bar="lg"]) #contact-Us {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* RTL helpers used by existing form components */
+[dir="rtl"] .form-control,
+[dir="rtl"] .form-label,
+[dir="rtl"] .popover-content,
+[dir="rtl"] .command-input,
+[dir="rtl"] .command-item {
+  text-align: right;
+}
+
+[dir="rtl"] .badge,
+[dir="rtl"] .tooltip {
+  direction: rtl;
+}
+
+[dir="rtl"] .dialog,
+[dir="rtl"] .dialog-header,
+[dir="rtl"] .dialog-body,
+[dir="rtl"] .dialog-footer {
+  text-align: right;
+}
+
+[dir="rtl"] .dialog {
+  direction: rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

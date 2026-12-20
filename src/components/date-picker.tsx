@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Clock, ArrowLeft, ArrowRight } from "lucide-react";
+import { CalendarIcon, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,10 @@ interface DatePickerProps {
   showIcons?: boolean;
   variant?: "default" | "modern";
 }
+
+/** Trigger styled like <Input />: h-11, hairline input border, navy focus ring. */
+const triggerBase =
+  "group h-11 w-full gap-2 rounded-lg border border-input bg-surface px-3.5 text-start text-sm font-normal text-ink shadow-none hover:border-ink-3/60 hover:bg-surface hover:text-ink focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 focus-visible:ring-offset-0 active:translate-y-0 data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/15";
 
 export function DatePicker({
   value,
@@ -50,18 +54,20 @@ export function DatePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={cn(
-              "w-full justify-start text-right font-normal",
-              !value && "text-muted-foreground",
-              buttonClassName
-            )}
+            className={cn(triggerBase, "justify-start", !value && "text-ink-3", buttonClassName)}
           >
-            <CalendarIcon className="ml-2 h-4 w-4" />
-            {value ? formatDate(value) : <span>{placeholder}</span>}
+            <CalendarIcon className="h-4 w-4 text-ink-3" aria-hidden="true" />
+            {value ? (
+              <span dir="ltr" className="ltr-nums">
+                {formatDate(value)}
+              </span>
+            ) : (
+              <span>{placeholder}</span>
+            )}
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 z-50"
+          className="z-50 w-auto overflow-hidden p-0"
           align="start"
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
@@ -88,38 +94,26 @@ export function DatePicker({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className={cn(
-              "w-full md:w-[280px] h-12 pr-4 pl-4 text-right font-medium relative overflow-hidden",
-              "border-2 border-sky-100 hover:border-sky-300 focus:border-sky-400 focus:ring-4 focus:ring-sky-100",
-              "bg-gradient-to-r from-white via-sky-50/20 to-white",
-              "transition-all duration-300 ease-in-out",
-              "hover:shadow-lg hover:shadow-sky-100/50",
-              "group hover:scale-[1.02] transform",
-              !value && "text-muted-foreground",
-              buttonClassName
-            )}
+            className={cn(triggerBase, "justify-between md:w-[280px]", buttonClassName)}
           >
-            <div className="flex items-center justify-between w-full">
-              {showIcons && (
-                <div className="flex items-center gap-2">
-                  <CalendarIcon className="h-5 w-5 text-sky-500 transition-transform duration-200 group-hover:scale-110" />
-                  <Clock className="h-4 w-4 text-sky-400 opacity-60" />
-                </div>
+            <span className="flex min-w-0 items-center gap-2">
+              {showIcons && <CalendarIcon className="h-4 w-4 text-ink-3" aria-hidden="true" />}
+              {value ? (
+                <span dir="ltr" className="ltr-nums font-medium text-ink">
+                  {formatDate(value)}
+                </span>
+              ) : (
+                <span className="truncate text-ink-3">{placeholder}</span>
               )}
-              <div className="text-right">
-                {value ? (
-                  <span className="text-[#1A365D] font-semibold">{formatDate(value)}</span>
-                ) : (
-                  <span className="text-muted-foreground">{placeholder}</span>
-                )}
-              </div>
-            </div>
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-sky-50/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+            </span>
+            <ChevronDown
+              className="h-4 w-4 text-ink-3 transition-transform duration-200 group-data-[state=open]:rotate-180"
+              aria-hidden="true"
+            />
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          className="w-auto p-0 shadow-2xl border-0 bg-white/95 backdrop-blur-sm z-[9999]"
+          className="z-[9999] w-auto overflow-hidden p-0"
           align="end"
           sideOffset={8}
           side="bottom"
@@ -128,15 +122,16 @@ export function DatePicker({
           onCloseAutoFocus={(e) => e.preventDefault()}
         >
           <div
-            className="bg-gradient-to-br from-white to-sky-50/30 rounded-lg border border-sky-100/50 overflow-hidden relative z-[9999]"
+            className="relative z-[9999] overflow-hidden bg-surface"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-sky-500 to-sky-600 p-3 text-white text-center font-semibold">
-              בחירת תאריך
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              <CalendarIcon className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span className="text-sm font-semibold text-ink">בחירת תאריך</span>
             </div>
-            <div className="p-4" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="px-1 pb-1" onMouseDown={(e) => e.stopPropagation()}>
               <Calendar
                 mode="single"
                 selected={value || undefined}
@@ -145,47 +140,13 @@ export function DatePicker({
                 initialFocus
                 locale={he}
                 dir={dir}
-                className="rtl"
                 weekStartsOn={0}
                 showOutsideDays={true}
                 fixedWeeks
-                classNames={{
-                  day_selected:
-                    "bg-gradient-to-br from-sky-500 to-sky-600 text-white hover:from-sky-600 hover:to-sky-700 focus:from-sky-600 focus:to-sky-700 shadow-lg transform scale-105",
-                  day_today:
-                    "bg-gradient-to-br from-sky-100 to-sky-200 text-sky-900 font-bold border-2 border-sky-300 !opacity-100",
-                  day_outside: "text-gray-400 opacity-50",
-                  day_disabled: "text-gray-300 opacity-30 cursor-not-allowed",
-                  day_range_middle: "bg-sky-50",
-                  nav_button:
-                    "h-10 w-10 bg-gradient-to-br from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white border-0 rounded-full transition-all duration-300 hover:scale-110 hover:shadow-lg shadow-md",
-                  nav_button_previous: "absolute right-2",
-                  nav_button_next: "absolute left-2",
-                  day: "h-9 w-9 p-0 font-medium aria-selected:opacity-100 hover:bg-gradient-to-br hover:from-sky-100 hover:to-sky-200 rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-sm relative overflow-hidden",
-                  month: "space-y-4",
-                  caption: "flex justify-center pt-1 relative items-center mb-4",
-                  caption_label: "text-lg font-bold text-[#1A365D]",
-                  head_row: "flex",
-                  head_cell: "text-sky-600 rounded-md w-9 font-semibold text-sm",
-                  row: "flex w-full mt-2",
-                  cell: "text-center text-sm relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
-                }}
-                components={{
-                  Chevron: ({ orientation, ...props }) => {
-                    if (orientation === "left") {
-                      return <ArrowRight className="h-5 w-5 text-white" {...props} />;
-                    }
-                    if (orientation === "right") {
-                      return <ArrowLeft className="h-5 w-5 text-white" {...props} />;
-                    }
-                    // Always return a React element
-                    return <></>;
-                  },
-                }}
               />
             </div>
-            <div className="bg-gradient-to-r from-sky-50 to-blue-50 p-2 text-center text-xs text-sky-600 border-t border-sky-100">
-              לחץ על התאריך הרצוי לבחירה
+            <div className="border-t border-line bg-paper px-4 py-2.5 text-center text-xs text-ink-3">
+              לחצו על התאריך הרצוי כדי לבחור אותו
             </div>
           </div>
         </PopoverContent>

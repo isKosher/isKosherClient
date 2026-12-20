@@ -1,74 +1,125 @@
-import { BusinessPreview } from "@/types";
-import GpsSearchAnimation from "./gpsSearchAnimation";
-import { Button } from "./ui/button";
-import RestaurantCard from "@/components/restaurantCard";
+import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
+import type { BusinessPreview } from "@/types";
+import RestaurantCard, { RestaurantCardSkeleton } from "@/components/restaurantCard";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export type ResultsStatus = "idle" | "loading" | "ready" | "error";
 
 interface ResultsListProps {
   results: BusinessPreview[];
-  isLoading: boolean;
-  hasActiveFilters: boolean;
-  resetFilters: () => void;
-  loadMoreRef: React.RefCallback<HTMLDivElement>;
+  status: ResultsStatus;
+  loadingMore: boolean;
   hasMore: boolean;
-  page: number;
+  loadMoreRef: (node?: Element | null) => void;
+  /** "grid" = 1/2/3 columns; "list" = single column (next to a map). */
+  layout?: "grid" | "list";
+  activeId?: string | null;
+  onActiveChange?: (id: string | null) => void;
+  idleState?: React.ReactNode;
+  emptyState?: React.ReactNode;
+  onRetry?: () => void;
+  /** Total number of matches when the API reports a reliable one (null for nearby searches). */
+  total?: number | null;
+  /** Loading the next page failed; show a retry control instead of loading more. */
+  loadMoreError?: boolean;
+  onRetryMore?: () => void;
 }
 
 export default function ResultsList({
   results,
-  isLoading,
-  hasActiveFilters,
-  resetFilters,
-  loadMoreRef,
+  status,
+  loadingMore,
   hasMore,
-  page,
+  loadMoreRef,
+  layout = "grid",
+  activeId,
+  onActiveChange,
+  idleState,
+  emptyState,
+  onRetry,
+  total = null,
+  loadMoreError = false,
+  onRetryMore,
 }: ResultsListProps) {
-  if (isLoading) {
+  const gridClass =
+    layout === "grid" ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" : "grid grid-cols-1 gap-3";
+
+  if (status === "idle") return <>{idleState}</>;
+
+  if (status === "loading") {
     return (
-      <div className="self-center h-60 w-60 mx-auto">
-        <GpsSearchAnimation />
+      <div className={gridClass} role="status" aria-busy="true" aria-label="טוען תוצאות">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <RestaurantCardSkeleton key={i} />
+        ))}
       </div>
     );
   }
 
-  if (results.length === 0) {
+  if (status === "error") {
     return (
-      <div className="text-center py-8 bg-white bg-opacity-70 backdrop-filter backdrop-blur-sm rounded-xl shadow-lg p-6">
-        <p className="text-2xl text-gray-600">לא נמצאו תוצאות</p>
-        {hasActiveFilters && (
-          <Button className="mt-4 bg-gray-200 hover:bg-gray-300 text-gray-800" onClick={resetFilters}>
-            נקה סינון ונסה שוב
+      <div role="alert" className="flex flex-col items-center rounded-xl border border-line bg-surface px-6 py-12 text-center">
+        <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-expired-tint text-expired">
+          <AlertCircle className="h-6 w-6" aria-hidden />
+        </span>
+        <h3 className="font-display text-xl font-semibold text-ink">לא הצלחנו לטעון את המקומות</h3>
+        <p className="mt-1.5 max-w-sm text-sm text-ink-3">ייתכן שיש בעיית תקשורת זמנית. נסו שוב בעוד רגע.</p>
+        {onRetry && (
+          <Button variant="outline" className="mt-5" onClick={onRetry}>
+            <RotateCcw /> נסו שוב
           </Button>
         )}
       </div>
     );
   }
 
-  // Assuming equal distribution of items per page
-  const itemsPerPage = Math.floor(results.length / page);
+  if (results.length === 0) return <>{emptyState}</>;
 
   return (
     <>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-8 mx-4">
-        {results.map((result, index) => {
-          // Calculate relative index per page so that animation restarts from 0 for new results.
-          const relativeIndex = index - (page - 1) * itemsPerPage;
-          return (
-            <div
-              key={result.business_id}
-              className="animate-fadeInUp opacity-0"
-              style={{ animationDelay: `${relativeIndex * 0.1}s` }}
-            >
-              <RestaurantCard restaurant={result} />
-            </div>
-          );
-        })}
+      <ul className={gridClass}>
+        {results.map((result, index) => (
+          <li
+            key={result.business_id}
+            className="animate-fadeInUp opacity-0"
+            style={{ animationDelay: `${Math.min(index % 12, 8) * 40}ms` }}
+          >
+            <RestaurantCard
+              restaurant={result}
+              active={activeId === result.business_id}
+              onHoverChange={onActiveChange ? (h) => onActiveChange(h ? result.business_id : null) : undefined}
+            />
+          </li>
+        ))}
+        {loadingMore &&
+          Array.from({ length: layout === "grid" ? 3 : 2 }).map((_, i) => (
+            <li key={`sk-${i}`} aria-hidden>
+              <RestaurantCardSkeleton />
+            </li>
+          ))}
+      </ul>
 
-        {hasMore && (
-          <div ref={loadMoreRef} className="col-span-full self-center h-60 w-60 mx-auto">
-            <GpsSearchAnimation />
-          </div>
-        )}
+      {loadMoreError ? (
+        <div role="alert" className="mt-6 flex flex-col items-center gap-3 text-center">
+          <p className="text-sm text-ink-2">לא הצלחנו לטעון מקומות נוספים.</p>
+          {onRetryMore && (
+            <Button variant="outline" size="sm" onClick={onRetryMore}>
+              <RotateCcw /> נסו שוב
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div ref={loadMoreRef} className={cn("flex h-16 items-center justify-center", !hasMore && "h-0")} aria-hidden={!hasMore}>
+          {hasMore && loadingMore && <Loader2 className="h-5 w-5 animate-spin text-ink-3" aria-hidden />}
+        </div>
+      )}
+      <div role="status" aria-live="polite" className="sr-only">
+        {loadingMore ? "טוען מקומות נוספים…" : results.length === 1 ? "מוצג מקום אחד" : `מוצגים ${results.length} מקומות`}
       </div>
+      {!hasMore && !loadMoreError && results.length > 6 && (total === null || results.length >= total) && (
+        <p className="mt-6 text-center text-sm text-ink-3">זה הכול — הצגנו את כל {results.length} המקומות.</p>
+      )}
     </>
   );
 }

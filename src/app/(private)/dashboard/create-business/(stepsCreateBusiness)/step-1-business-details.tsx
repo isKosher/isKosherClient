@@ -23,67 +23,72 @@ export function Step1BusinessDetails() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-[#1A365D]">פרטי העסק</h2>
-      <FormField
-        control={form.control}
-        name="business_name"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>שם העסק</FormLabel>
-            <FormControl>
-              <Input
-                placeholder="הכנס את שם העסק"
-                {...field}
-                className="border-sky-200 focus:border-sky-500 transition-all duration-300"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name="business_phone"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>טלפון העסק</FormLabel>
-            <FormControl>
-              <Input
-                dir="rtl"
-                type="tel"
-                placeholder="הכנס את מספר הטלפון"
-                {...field}
-                className="border-sky-200 focus:border-sky-500 transition-all duration-300"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <header className="space-y-1">
+        <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">פרטי העסק</h2>
+        <p className="text-sm text-ink-3">השם, הטלפון והתיאור שיוצגו בדף העסק.</p>
+      </header>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField
+          control={form.control}
+          name="business_name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>שם העסק</FormLabel>
+              <FormControl>
+                <Input placeholder="הכנס את שם העסק" {...field} />
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="business_phone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>טלפון העסק</FormLabel>
+              <FormControl>
+                <Input
+                  dir="ltr"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="הכנס את מספר הטלפון"
+                  {...field}
+                  className="ltr-nums text-end"
+                />
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )}
+        />
+      </div>
+
       <FormField
         control={form.control}
         name="business_details"
         render={({ field }) => (
           <FormItem>
             <FormLabel>תיאור העסק</FormLabel>
-            <FormControl>
-              <div className="relative">
+            <div className="relative">
+              <FormControl>
                 <Textarea
                   placeholder="הכנס פרטים על העסק"
                   {...field}
-                  className="border-sky-200 focus:border-sky-500 transition-all duration-300 min-h-[100px]"
+                  className="min-h-[120px] resize-y pb-8"
                   onChange={(e) => {
                     field.onChange(e);
                     setDescriptionLength(e.target.value.length);
                   }}
                   maxLength={500}
                 />
-                <span className="absolute bottom-2 right-2 text-sm text-gray-500">
-                  {descriptionLength}/500
-                </span>
-              </div>
-            </FormControl>
-            <FormMessage />
+              </FormControl>
+              <span className="ltr-nums pointer-events-none absolute bottom-2.5 end-3 text-xs text-ink-3">
+                {descriptionLength}/500
+              </span>
+            </div>
+            <FormMessage className="text-xs" />
           </FormItem>
         )}
       />

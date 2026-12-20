@@ -27,36 +27,47 @@ export function Step3FoodAndKosher() {
 
   const handleAddBusinessType = (name: string) => {
     const newType = addCustomBusinessType(name);
-    form.setValue("business_type", {
-      ...newType,
-      isCustom: newType.isCustom ?? false,
-    });
+    form.setValue(
+      "business_type",
+      {
+        ...newType,
+        isCustom: newType.isCustom ?? false,
+      },
+      { shouldValidate: true }
+    );
   };
 
   const handleAddKosherType = (name: string) => {
     const newType = addCustomKosherType(name);
     const currentTypes = form.getValues("kosher_types") || [];
-    form.setValue("kosher_types", [...currentTypes, { ...newType, isCustom: newType.isCustom ?? false }]);
+    form.setValue("kosher_types", [...currentTypes, { ...newType, isCustom: newType.isCustom ?? false }], {
+      shouldValidate: true,
+    });
   };
 
   const handleAddFoodItem = (name: string) => {
     const newItem = addCustomFoodItem(name);
     const currentItems = form.getValues("food_items") || [];
-    form.setValue("food_items", [...currentItems, { ...newItem, isCustom: newItem.isCustom ?? false }]);
+    form.setValue("food_items", [...currentItems, { ...newItem, isCustom: newItem.isCustom ?? false }], {
+      shouldValidate: true,
+    });
   };
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-[#1A365D]" />
-        <p className="text-[#1A365D]">טוען נתונים...</p>
+      <div role="status" className="flex min-h-[360px] flex-col items-center justify-center gap-3">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
+        <p className="text-sm text-ink-3">טוען נתונים...</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-[#1A365D]">סוגי אוכל וכשרות</h2>
+      <header className="space-y-1">
+        <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">סוגי אוכל וכשרות</h2>
+        <p className="text-sm text-ink-3">סוג העסק, גופי הכשרות ומה מגישים בו.</p>
+      </header>
 
       <FormField
         control={form.control}
@@ -69,17 +80,25 @@ export function Step3FoodAndKosher() {
                 options={businessTypes}
                 selected={field.value ? [{ ...field.value, id: field.value.id || "" }] : []}
                 onSelect={(option) => {
-                  form.setValue("business_type", {
-                    ...option,
-                    isCustom: option.isCustom ?? false,
-                  });
+                  form.setValue(
+                    "business_type",
+                    {
+                      ...option,
+                      isCustom: option.isCustom ?? false,
+                    },
+                    { shouldValidate: true }
+                  );
                 }}
                 onRemove={() =>
-                  form.setValue("business_type", {
-                    name: "",
-                    id: "",
-                    isCustom: false,
-                  })
+                  form.setValue(
+                    "business_type",
+                    {
+                      name: "",
+                      id: "",
+                      isCustom: false,
+                    },
+                    { shouldValidate: true }
+                  )
                 }
                 onAdd={handleAddBusinessType}
                 placeholder="בחר סוג עסק"
@@ -88,7 +107,14 @@ export function Step3FoodAndKosher() {
                 multiple={false}
               />
             </FormControl>
-            <FormMessage />
+            {/* The schema reports this error on the nested `business_type.name`, which FormMessage does not read. */}
+            {form.formState.errors.business_type?.name?.message ? (
+              <p role="alert" className="text-xs font-medium leading-relaxed text-destructive">
+                {form.formState.errors.business_type.name.message}
+              </p>
+            ) : (
+              <FormMessage className="text-xs" />
+            )}
           </FormItem>
         )}
       />
@@ -108,13 +134,16 @@ export function Step3FoodAndKosher() {
                 }))}
                 onSelect={(option) => {
                   const current = field.value || [];
-                  form.setValue("kosher_types", [...current, { ...option, isCustom: option.isCustom ?? false }]);
+                  form.setValue("kosher_types", [...current, { ...option, isCustom: option.isCustom ?? false }], {
+                    shouldValidate: true,
+                  });
                 }}
                 onRemove={(option) => {
                   const current = field.value || [];
                   form.setValue(
                     "kosher_types",
-                    current.filter((item) => item.id !== option.id)
+                    current.filter((item) => item.id !== option.id),
+                    { shouldValidate: true }
                   );
                 }}
                 onAdd={handleAddKosherType}
@@ -124,7 +153,7 @@ export function Step3FoodAndKosher() {
                 multiple
               />
             </FormControl>
-            <FormMessage />
+            <FormMessage className="text-xs" />
           </FormItem>
         )}
       />
@@ -144,13 +173,14 @@ export function Step3FoodAndKosher() {
                 }))}
                 onSelect={(option) => {
                   const current = field.value || [];
-                  form.setValue("food_types", [...current, option]);
+                  form.setValue("food_types", [...current, option], { shouldValidate: true });
                 }}
                 onRemove={(option) => {
                   const current = field.value || [];
                   form.setValue(
                     "food_types",
-                    current.filter((item) => item.id !== option.id)
+                    current.filter((item) => item.id !== option.id),
+                    { shouldValidate: true }
                   );
                 }}
                 placeholder="בחר סוג אוכל"
@@ -160,7 +190,7 @@ export function Step3FoodAndKosher() {
                 allowCustom={false}
               />
             </FormControl>
-            <FormMessage />
+            <FormMessage className="text-xs" />
           </FormItem>
         )}
       />
@@ -180,13 +210,16 @@ export function Step3FoodAndKosher() {
                 }))}
                 onSelect={(option) => {
                   const current = field.value || [];
-                  form.setValue("food_items", [...current, { ...option, isCustom: option.isCustom ?? false }]);
+                  form.setValue("food_items", [...current, { ...option, isCustom: option.isCustom ?? false }], {
+                    shouldValidate: true,
+                  });
                 }}
                 onRemove={(option) => {
                   const current = field.value || [];
                   form.setValue(
                     "food_items",
-                    current.filter((item) => item.id !== option.id)
+                    current.filter((item) => item.id !== option.id),
+                    { shouldValidate: true }
                   );
                 }}
                 onAdd={handleAddFoodItem}
@@ -196,7 +229,7 @@ export function Step3FoodAndKosher() {
                 multiple
               />
             </FormControl>
-            <FormMessage />
+            <FormMessage className="text-xs" />
           </FormItem>
         )}
       />

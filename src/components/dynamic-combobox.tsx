@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,6 +56,7 @@ export function DynamicCombobox({
   const [dialogOpen, setDialogOpen] = React.useState(false);
   const [newItemName, setNewItemName] = React.useState("");
   const [search, setSearch] = React.useState("");
+  const fieldId = React.useId();
 
   const filteredOptions = options.filter((option) => option.name.toLowerCase().includes(search.toLowerCase()));
 
@@ -86,47 +87,55 @@ export function DynamicCombobox({
   const showAddNew =
     allowCustom && search && !filteredOptions.some((option) => option.name.toLowerCase() === search.toLowerCase());
 
+  const triggerLabel = multiple ? `${selected.length} נבחרו` : selected[0]?.name || placeholder;
+  const hasValue = multiple ? selected.length > 0 : !!selected[0]?.name;
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2.5">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between text-right">
-            <span className="truncate">{multiple ? `${selected.length} נבחרו` : selected[0]?.name || placeholder}</span>
-            <ChevronsUpDown className="mr-2 h-4 w-4 shrink-0 opacity-50" />
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              "h-11 w-full justify-between gap-2 rounded-lg border-input bg-surface px-3.5 text-start text-sm font-normal hover:border-ink-3/60 hover:bg-surface focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 focus-visible:ring-offset-0 active:translate-y-0 data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/15",
+              hasValue ? "text-ink" : "text-ink-3"
+            )}
+          >
+            <span className="truncate">{triggerLabel}</span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-full p-0" align="end">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-[14rem] p-0" align="end">
           <Command>
-            <CommandInput placeholder={placeholder} value={search} onValueChange={setSearch} className="text-right" />
+            <CommandInput placeholder={placeholder} value={search} onValueChange={setSearch} className="text-start" />
             <CommandList>
-              <CommandEmpty>
+              <CommandEmpty className={cn(showAddNew ? "p-1" : "px-3 py-6 text-center text-sm text-ink-3")}>
                 {showAddNew ? (
                   <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                     <Button
                       variant="ghost"
-                      className="w-full justify-start text-right"
+                      className="min-h-10 w-full justify-start gap-2 px-2.5 text-start font-medium text-primary hover:bg-primary-tint hover:text-primary"
                       onClick={() => setDialogOpen(true)}
                       dir="rtl"
                     >
-                      <Plus className="h-4 w-4" />
-                      הוסף &quot;{search}&quot;
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span className="truncate">הוסף &quot;{search}&quot;</span>
                     </Button>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle className="text-right mr-2">הוספת פריט חדש</DialogTitle>
-                        <DialogDescription className="text-right">
-                          האם אתה בטוח שברצונך להוסיף את הפריט החדש?
-                        </DialogDescription>
+                    <DialogContent className="max-h-[90dvh] overflow-y-auto" dir="rtl">
+                      <DialogHeader className="pe-8">
+                        <DialogTitle>הוספת פריט חדש</DialogTitle>
+                        <DialogDescription>האם אתה בטוח שברצונך להוסיף את הפריט החדש?</DialogDescription>
                       </DialogHeader>
-                      <div className="grid gap-4 py-4">
-                        <div className="grid gap-2 text-right">
-                          <Label>שם</Label>
-                          <Input
-                            value={newItemName || search}
-                            onChange={(e) => setNewItemName(e.target.value)}
-                            className="text-right"
-                          />
-                        </div>
+                      <div className="grid gap-2 py-2">
+                        <Label htmlFor={`${fieldId}-search-name`}>שם</Label>
+                        <Input
+                          id={`${fieldId}-search-name`}
+                          value={newItemName || search}
+                          onChange={(e) => setNewItemName(e.target.value)}
+                          className="text-start"
+                        />
                       </div>
                       <DialogFooter>
                         <Button onClick={handleAddNew} disabled={!newItemName.trim() && !search.trim()}>
@@ -140,53 +149,58 @@ export function DynamicCombobox({
                 )}
               </CommandEmpty>
               <CommandGroup>
-                {filteredOptions.map((option) => (
-                  <CommandItem
-                    key={option.id}
-                    value={option.name}
-                    onSelect={() => handleSelect(option)}
-                    className="text-right"
-                  >
-                    <Check
+                {filteredOptions.map((option) => {
+                  const isSelected = selected.some((item) => item.id === option.id);
+                  return (
+                    <CommandItem
+                      key={option.id}
+                      value={option.name}
+                      onSelect={() => handleSelect(option)}
                       className={cn(
-                        "ml-2 h-4 w-4",
-                        selected.some((item) => item.id === option.id) ? "opacity-100" : "opacity-0"
+                        "min-h-10 cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-start text-ink data-[selected='true']:bg-sunken data-[selected=true]:text-ink",
+                        isSelected &&
+                          "bg-primary-tint font-medium text-primary data-[selected='true']:bg-primary-tint data-[selected=true]:text-primary"
                       )}
-                    />
-                    {option.name}
-                    {option.isCustom && (
-                      <Badge variant="secondary" className="mr-2">
-                        מותאם אישית
-                      </Badge>
-                    )}
-                  </CommandItem>
-                ))}
+                    >
+                      <Check
+                        className={cn("h-4 w-4 text-primary", isSelected ? "opacity-100" : "opacity-0")}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0 flex-1 truncate">{option.name}</span>
+                      {option.isCustom && (
+                        <Badge variant="outline" className="ms-2 shrink-0">
+                          מותאם אישית
+                        </Badge>
+                      )}
+                    </CommandItem>
+                  );
+                })}
               </CommandGroup>
               {allowCustom && addNewText && !showAddNew && (
                 <>
-                  <CommandSeparator />
+                  <CommandSeparator className="bg-line" />
                   <CommandGroup>
                     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                      <CommandItem onSelect={() => setDialogOpen(true)} className="text-right">
-                        <Plus className="ml-2 h-4 w-4" />
+                      <CommandItem
+                        onSelect={() => setDialogOpen(true)}
+                        className="min-h-10 cursor-pointer gap-2.5 rounded-md px-2.5 py-2 text-start font-medium text-primary data-[selected='true']:bg-primary-tint data-[selected=true]:text-primary"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
                         {addNewText}
                       </CommandItem>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle className="text-right mr-2">הוספת פריט חדש</DialogTitle>
-                          <DialogDescription className="text-right">
-                            הכנס את שם הפריט החדש שברצונך להוסיף
-                          </DialogDescription>
+                      <DialogContent className="max-h-[90dvh] overflow-y-auto" dir="rtl">
+                        <DialogHeader className="pe-8">
+                          <DialogTitle>הוספת פריט חדש</DialogTitle>
+                          <DialogDescription>הכנס את שם הפריט החדש שברצונך להוסיף</DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                          <div className="grid gap-2 text-right">
-                            <Label>שם</Label>
-                            <Input
-                              value={newItemName}
-                              onChange={(e) => setNewItemName(e.target.value)}
-                              className="text-right"
-                            />
-                          </div>
+                        <div className="grid gap-2 py-2">
+                          <Label htmlFor={`${fieldId}-new-name`}>שם</Label>
+                          <Input
+                            id={`${fieldId}-new-name`}
+                            value={newItemName}
+                            onChange={(e) => setNewItemName(e.target.value)}
+                            className="text-start"
+                          />
                         </div>
                         <DialogFooter>
                           <Button onClick={handleAddNew} disabled={!newItemName.trim() && !search.trim()}>
@@ -203,21 +217,25 @@ export function DynamicCombobox({
         </PopoverContent>
       </Popover>
       {multiple && selected.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2" aria-label="פריטים שנבחרו">
           {selected.map((item) => (
-            <Badge key={item.id} variant="secondary" className="flex items-center gap-1">
-              {item.name}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-4 w-4 p-0 hover:bg-transparent"
-                onClick={() => onRemove(item)}
-              >
-                ×
-              </Button>
-            </Badge>
+            <li key={item.id}>
+              <Badge variant="accent" className="h-8 gap-1 rounded-full pe-1 ps-3 text-sm font-medium">
+                {item.name}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 w-6 rounded-full p-0 text-primary hover:bg-primary/15 hover:text-primary"
+                  onClick={() => onRemove(item)}
+                  aria-label={`הסרת ${item.name}`}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </Badge>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

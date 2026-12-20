@@ -2,9 +2,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
+import { Loader2 } from "lucide-react";
 import type { UserOwnedBusinessResponse } from "@/types";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useState, useCallback } from "react";
@@ -258,17 +267,21 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" dir="rtl">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 text-ink" dir="rtl">
+        <section className="space-y-5" aria-labelledby="business-details-general">
+        <h3 id="business-details-general" className="text-sm font-semibold text-ink">
+          פרטים כלליים
+        </h3>
         <FormField
           control={form.control}
           name="business_name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-[#1A365D]">שם העסק</FormLabel>
+              <FormLabel>שם העסק</FormLabel>
               <FormControl>
-                <Input placeholder="הזן את שם העסק" className="border-sky-200 focus:border-sky-500" {...field} />
+                <Input placeholder="הזן את שם העסק" {...field} />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
@@ -278,30 +291,33 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
           name="business_details"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-[#1A365D]">פרטי העסק</FormLabel>
+              <FormLabel>פרטי העסק</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="הזן תיאור של העסק"
-                  className="border-sky-200 focus:border-sky-500 min-h-[80px]"
-                  {...field}
-                />
+                <Textarea placeholder="הזן תיאור של העסק" className="min-h-[96px]" {...field} />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <FormField
             control={form.control}
             name="business_number"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[#1A365D]">מספר טלפון</FormLabel>
+                <FormLabel>מספר טלפון</FormLabel>
                 <FormControl>
-                  <Input placeholder="הזן מספר טלפון" className="border-sky-200 focus:border-sky-500" {...field} />
+                  <Input
+                    type="tel"
+                    dir="ltr"
+                    inputMode="tel"
+                    placeholder="הזן מספר טלפון"
+                    className="text-end"
+                    {...field}
+                  />
                 </FormControl>
-                <FormMessage />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
@@ -311,10 +327,16 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
             name="business_type"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[#1A365D]">סוג העסק</FormLabel>
+                <FormLabel>סוג העסק</FormLabel>
                 <FormControl>
                   {lookupLoading ? (
-                    <div className="p-2 text-center text-gray-500">טוען סוגי עסקים...</div>
+                    <div
+                      className="flex h-11 items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-paper/50 text-sm text-ink-3"
+                      role="status"
+                    >
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      טוען סוגי עסקים...
+                    </div>
                   ) : (
                     <SelectWithAdd
                       options={businessTypes}
@@ -326,11 +348,17 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
                     />
                   )}
                 </FormControl>
-                <FormMessage />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
         </div>
+        </section>
+
+        <section className="space-y-5 border-t border-line pt-6" aria-labelledby="business-details-location">
+        <h3 id="business-details-location" className="text-sm font-semibold text-ink">
+          כתובת ומיקום
+        </h3>
 
         {/* City field with autocomplete */}
         <FormField
@@ -338,12 +366,13 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
           name="city"
           render={({ field }) => (
             <FormItem className="relative">
-              <FormLabel className="text-[#1A365D]">עיר</FormLabel>
+              <FormLabel>עיר</FormLabel>
               <FormControl>
                 <div className="relative">
                   <Input
                     placeholder="הזן את שם העיר"
-                    className="border-sky-200 focus:border-sky-500"
+                    className="pe-10"
+                    autoComplete="off"
                     value={field.value}
                     onChange={(e) => handleCityInputChange(e.target.value)}
                     onFocus={() => {
@@ -357,45 +386,52 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
                     }}
                   />
                   {isSearchingCities && (
-                    <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-sky-500 border-t-transparent"></div>
-                    </div>
+                    <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-3" role="status">
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      <span className="sr-only">מחפש ערים...</span>
+                    </span>
                   )}
                 </div>
               </FormControl>
 
               {/* City suggestions dropdown */}
               {showCitySuggestions && citySearchResults.length > 0 && (
-                <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                <ul
+                  className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-line bg-surface p-1 shadow-float"
+                  aria-label="הצעות לעיר"
+                >
                   {citySearchResults.map((city, index) => (
-                    <div
-                      key={index}
-                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-right"
-                      onClick={() => selectCity(city)}
-                    >
-                      {city}
-                    </div>
+                    <li key={index}>
+                      <button
+                        type="button"
+                        className="flex w-full items-center rounded-md px-3 py-2.5 text-start text-sm text-ink transition-colors hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
+                        onClick={() => selectCity(city)}
+                      >
+                        {city}
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
 
         {/* Address fields with street autocomplete */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           <FormField
             control={form.control}
             name="address"
             render={({ field }) => (
-              <FormItem className="md:col-span-2 relative">
-                <FormLabel className="text-[#1A365D]">רחוב</FormLabel>
+              <FormItem className="relative md:col-span-2">
+                <FormLabel>רחוב</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
                       placeholder="הזן את שם הרחוב"
-                      className="border-sky-200 focus:border-sky-500"
+                      className="pe-10"
+                      autoComplete="off"
                       value={field.value}
                       onChange={(e) => handleStreetInputChange(e.target.value)}
                       onFocus={() => {
@@ -409,28 +445,34 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
                       }}
                     />
                     {isSearchingStreets && (
-                      <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-sky-500 border-t-transparent"></div>
-                      </div>
+                      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-3" role="status">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                        <span className="sr-only">מחפש רחובות...</span>
+                      </span>
                     )}
                   </div>
                 </FormControl>
 
                 {/* Street suggestions dropdown */}
                 {showStreetSuggestions && streetSearchResults.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-auto">
+                  <ul
+                    className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg border border-line bg-surface p-1 shadow-float"
+                    aria-label="הצעות לרחוב"
+                  >
                     {streetSearchResults.map((street, index) => (
-                      <div
-                        key={index}
-                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-right"
-                        onClick={() => selectStreet(street)}
-                      >
-                        {street}
-                      </div>
+                      <li key={index}>
+                        <button
+                          type="button"
+                          className="flex w-full items-center rounded-md px-3 py-2.5 text-start text-sm text-ink transition-colors hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none"
+                          onClick={() => selectStreet(street)}
+                        >
+                          {street}
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
-                <FormMessage />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
@@ -440,17 +482,19 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
             name="street_number"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-[#1A365D]">מספר</FormLabel>
+                <FormLabel>מספר</FormLabel>
                 <FormControl>
                   <Input
                     type="number"
+                    dir="ltr"
+                    inputMode="numeric"
                     placeholder="מספר"
-                    className="border-sky-200 focus:border-sky-500"
+                    className="text-end"
                     {...field}
                     onChange={(e) => field.onChange(Number(e.target.value))}
                   />
                 </FormControl>
-                <FormMessage />
+                <FormMessage className="text-xs" />
               </FormItem>
             )}
           />
@@ -461,39 +505,35 @@ export default function BusinessDetailsForm({ business, onClose }: BusinessDetai
           name="location_details"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-[#1A365D]">פרטי מיקום</FormLabel>
+              <FormLabel>פרטי מיקום</FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="הזן פרטי מיקום נוספים"
-                  className="border-sky-200 focus:border-sky-500 min-h-[60px]"
-                  {...field}
-                />
+                <Textarea placeholder="הזן פרטי מיקום נוספים" className="min-h-[72px]" {...field} />
               </FormControl>
-              <FormMessage />
+              <FormDescription className="text-xs text-ink-3">לדוגמה: קומה, כניסה או נקודת ציון קרובה</FormDescription>
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
+        </section>
 
-        <div className="flex flex-col space-y-2">
-          {error && <div className="bg-red-50 text-red-600 p-2 rounded-md text-sm">{error}</div>}
-          <div className="flex justify-start gap-2 pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onClose(false)}
-              className="border-gray-300"
-              disabled={isLoading}
-            >
+        <div className="dialog-actions space-y-3">
+          {error && (
+            <div className="rounded-lg bg-expired-tint px-3 py-2.5 text-sm text-expired" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => onClose(false)} disabled={isLoading}>
               ביטול
             </Button>
-            <Button type="submit" className="bg-[#1A365D] hover:bg-[#2D4A6D]" disabled={isLoading}>
+            <Button type="submit" className="sm:min-w-28" disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <span className="ml-2">שומר שינויים...</span>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                  <Loader2 className="animate-spin" aria-hidden />
+                  <span>שומר...</span>
                 </>
               ) : (
-                "שמור שינויים"
+                "שמירה"
               )}
             </Button>
           </div>

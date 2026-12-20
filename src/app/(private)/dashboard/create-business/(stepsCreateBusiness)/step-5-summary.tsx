@@ -1,157 +1,166 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import { format } from "date-fns";
-import { motion } from "framer-motion";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Phone, MapPin, UtensilsCrossed, Star, Calendar, ScrollText, User } from "lucide-react";
+import { FoodTypeTag } from "@/components/kosher/food-type-tag";
+import { Building2, Check, Info, MapPin, ScrollText, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { FormData } from "@/lib/schemaCreateBusiness";
 
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.5 },
-};
+function SummarySection({ id, title, icon: Icon, children }: { id: string; title: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id} className="mb-1 flex items-center gap-2 font-display text-lg font-semibold text-ink">
+        <Icon className="h-4 w-4 text-primary" aria-hidden />
+        {title}
+      </h3>
+      <dl className="divide-y divide-line border-b border-line">{children}</dl>
+    </section>
+  );
+}
+
+function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
+      <dt className="text-sm text-ink-3">{label}</dt>
+      <dd className="min-w-0 break-words text-sm text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function Missing({ children = "לא צוין" }: { children?: ReactNode }) {
+  return <span className="text-ink-3">{children}</span>;
+}
+
 //TODO: show like of certifcate
 export function Step5Summary() {
   const { watch } = useFormContext<FormData>();
   const formData = watch();
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-[#1A365D] text-center mb-8">סיכום פרטי העסק</h2>
-      <motion.div
-        className="mt-8 p-4 bg-sky-50 rounded-lg text-[#1A365D] text-center"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <p className="text-sm">אנא בדוק את כל הפרטים לפני השליחה.</p>
-      </motion.div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Business Details Card */}
-        <motion.div {...fadeInUp}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-lg font-semibold">פרטי העסק</CardTitle>
-              <Building2 className="h-5 w-5 text-[#1A365D]" />
-            </CardHeader>
-            <CardContent className="space-y-3 pt-4">
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <Building2 className="h-4 w-4 text-sky-500" />
-                <span className="font-medium">{formData.business_name}</span>
-              </div>
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <Phone className="h-4 w-4 text-sky-500" />
-                <span>{formData.business_phone}</span>
-              </div>
-              <div className="mt-2 text-sm text-gray-600 border-t pt-2">{formData.business_details}</div>
-            </CardContent>
-          </Card>
-        </motion.div>
+    <div className="space-y-8">
+      <header className="space-y-1">
+        <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">סיכום פרטי העסק</h2>
+        <p className="flex items-start gap-1.5 text-sm text-ink-3">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          אנא בדוק את כל הפרטים לפני השליחה. אפשר לחזור לכל שלב קודם כדי לתקן.
+        </p>
+      </header>
 
-        {/* Location Card */}
-        <motion.div {...fadeInUp} transition={{ delay: 0.1 }}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-lg font-semibold">מיקום</CardTitle>
-              <MapPin className="h-5 w-5 text-[#1A365D]" />
-            </CardHeader>
-            <CardContent className="space-y-3 pt-4">
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <MapPin className="h-4 w-4 text-sky-500" />
-                <span>
-                  {formData.location.address} {formData.location.street_number}, {formData.location.city}
-                </span>
-              </div>
-              {formData.location.region && (
-                <div className="flex items-center space-x-4 space-x-reverse">
-                  <MapPin className="h-4 w-4 text-sky-500 opacity-50" />
-                  <span className="text-gray-600">{formData.location.region}</span>
-                </div>
-              )}
-              {formData.location.location_details && (
-                <div className="mt-2 text-sm text-gray-600 border-t pt-2">{formData.location.location_details}</div>
-              )}
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* Business details */}
+      <SummarySection id="summary-business" title="פרטי העסק" icon={Building2}>
+        <SummaryRow label="שם העסק">
+          {formData.business_name ? <span className="font-medium">{formData.business_name}</span> : <Missing />}
+        </SummaryRow>
+        <SummaryRow label="טלפון">
+          {formData.business_phone ? (
+            <span dir="ltr" className="ltr-nums">
+              {formData.business_phone}
+            </span>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+        <SummaryRow label="תיאור">
+          {formData.business_details ? (
+            <span className="whitespace-pre-line leading-relaxed text-ink-2">{formData.business_details}</span>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+      </SummarySection>
 
-        {/* Food and Kosher Card */}
-        <motion.div {...fadeInUp} transition={{ delay: 0.2 }}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-lg font-semibold">אוכל וכשרות</CardTitle>
-              <UtensilsCrossed className="h-5 w-5 text-[#1A365D]" />
-            </CardHeader>
-            <CardContent className="space-y-4 pt-4">
-              <div>
-                <div className="text-sm font-medium mb-2">סוג העסק</div>
-                <Badge variant="secondary">{formData.business_type.name}</Badge>
-              </div>
-              <div>
-                <div className="text-sm font-medium mb-2">סוגי כשרות</div>
-                <div className="flex flex-wrap gap-2">
-                  {formData.kosher_types.map((type) => (
-                    <Badge key={type.id} variant="outline" className="bg-sky-50">
-                      {type.name}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="text-sm font-medium mb-2">סוגי אוכל</div>
-                <div className="flex flex-wrap gap-2">
-                  {formData.food_types.map((type) => (
-                    <Badge key={type.id} variant="outline" className="bg-sky-50">
-                      {type.name}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <div className="text-sm font-medium mb-2">פריטי מזון</div>
-                <div className="flex flex-wrap gap-2">
-                  {formData.food_items.map((item) => (
-                    <Badge key={item.id} variant="outline" className="bg-sky-50">
-                      {item.name}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+      {/* Location */}
+      <SummarySection id="summary-location" title="מיקום" icon={MapPin}>
+        <SummaryRow label="כתובת">
+          {formData.location.address} {formData.location.street_number}, {formData.location.city}
+        </SummaryRow>
+        {formData.location.region && <SummaryRow label="אזור">{formData.location.region}</SummaryRow>}
+        {formData.location.location_details && (
+          <SummaryRow label="פרטים נוספים">
+            <span className="text-ink-2">{formData.location.location_details}</span>
+          </SummaryRow>
+        )}
+      </SummarySection>
 
-        {/* Supervision Card */}
-        <motion.div {...fadeInUp} transition={{ delay: 0.3 }}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-lg font-semibold">פיקוח וכשרות</CardTitle>
-              <ScrollText className="h-5 w-5 text-[#1A365D]" />
-            </CardHeader>
-            <CardContent className="space-y-3 pt-4">
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <User className="h-4 w-4 text-sky-500" />
-                <span className="font-medium">{formData.supervisor.name}</span>
-              </div>
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <Star className="h-4 w-4 text-sky-500" />
-                <span>{formData.supervisor.authority}</span>
-              </div>
-              <div className="flex items-center space-x-4 space-x-reverse">
-                <Calendar className="h-4 w-4 text-sky-500" />
-                {formData.kosher_certificate.expiration_date ? (
-                  <span>תוקף תעודה: {format(new Date(formData.kosher_certificate.expiration_date), "dd/MM/yyyy")}</span>
-                ) : (
-                  <span className="text-gray-500">תוקף תעודה לא צוין</span>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
+      {/* Food and kashrut */}
+      <SummarySection id="summary-food" title="אוכל וכשרות" icon={UtensilsCrossed}>
+        <SummaryRow label="סוג העסק">
+          {formData.business_type.name ? <Badge variant="secondary">{formData.business_type.name}</Badge> : <Missing />}
+        </SummaryRow>
+        <SummaryRow label="סוגי כשרות">
+          {formData.kosher_types.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {formData.kosher_types.map((type) => (
+                <Badge key={type.id} variant="accent">
+                  {type.name}
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+        <SummaryRow label="סוגי אוכל">
+          {formData.food_types.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {formData.food_types.map((type) => (
+                <FoodTypeTag key={type.id} type={type.name} />
+              ))}
+            </div>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+        <SummaryRow label="פריטי מזון">
+          {formData.food_items.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {formData.food_items.map((item) => (
+                <Badge key={item.id} variant="outline">
+                  {item.name}
+                </Badge>
+              ))}
+            </div>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+      </SummarySection>
+
+      {/* Supervision */}
+      <SummarySection id="summary-supervision" title="פיקוח וכשרות" icon={ScrollText}>
+        <SummaryRow label="שם המשגיח">
+          {formData.supervisor.name ? <span className="font-medium">{formData.supervisor.name}</span> : <Missing />}
+        </SummaryRow>
+        <SummaryRow label="פרטי התקשרות">
+          {formData.supervisor.contact_info ? (
+            <span dir="auto">{formData.supervisor.contact_info}</span>
+          ) : (
+            <Missing />
+          )}
+        </SummaryRow>
+        <SummaryRow label="רשות הפיקוח">{formData.supervisor.authority || <Missing />}</SummaryRow>
+        <SummaryRow label="אישור כשרות">
+          {formData.kosher_certificate.certificate ? (
+            <span className="inline-flex items-center gap-1.5 text-valid">
+              <Check className="h-4 w-4" aria-hidden />
+              הועלה
+            </span>
+          ) : (
+            <Missing>לא הועלה</Missing>
+          )}
+        </SummaryRow>
+        <SummaryRow label="תוקף תעודה">
+          {formData.kosher_certificate.expiration_date ? (
+            <span dir="ltr" className="ltr-nums">
+              {format(new Date(formData.kosher_certificate.expiration_date), "dd/MM/yyyy")}
+            </span>
+          ) : (
+            <Missing>תוקף תעודה לא צוין</Missing>
+          )}
+        </SummaryRow>
+      </SummarySection>
     </div>
   );
 }

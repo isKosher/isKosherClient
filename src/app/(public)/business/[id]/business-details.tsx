@@ -1,55 +1,52 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { SiGooglemaps, SiWaze, SiWhatsapp } from "react-icons/si";
-import { MapPin, Star, Info, ChevronLeft } from "lucide-react";
-import { BusinessDetailsResponse, GalleryImage } from "@/types";
-import { LatLngExpression } from "leaflet";
+import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { motion } from "framer-motion";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import SquareGallery from "@/components/squareGallery";
-import KosherSupervisorsCard from "@/components/kosher-supervisor-card";
-import KosherCertificatesCard from "@/components/kosher-certifcate-card";
-import NearbyBusinesses from "@/components/get-nearby-businesses";
 import { useRouter } from "next/navigation";
+import { SiGooglemaps, SiWaze, SiWhatsapp } from "react-icons/si";
+import { ChevronLeft, ChevronRight, MapPin, Star, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
+import { LatLngExpression } from "leaflet";
+import { BusinessDetailsResponse, GalleryImage } from "@/types";
+import SquareGallery from "@/components/squareGallery";
+import NearbyBusinesses from "@/components/get-nearby-businesses";
+import KashrutPanel from "@/components/kosher/kashrut-panel";
+import { FoodTypeTag } from "@/components/kosher/food-type-tag";
+import { formatAddress, hasRealCoordinates, realPhotos } from "@/lib/kosher";
+import { cn } from "@/lib/utils";
+import { hasInAppHistory } from "@/lib/navigation-history";
 
 type BusinessDetailsProps = {
   business: BusinessDetailsResponse;
   coordinates: LatLngExpression;
+  /** Israel calendar date from the server render, for hydration-safe certificate status. */
+  today?: string;
 };
-const BusinessDetails: React.FC<BusinessDetailsProps> = ({ business, coordinates }) => {
+
+const BusinessDetails: React.FC<BusinessDetailsProps> = ({ business, coordinates, today }) => {
   const router = useRouter();
   const Map = useMemo(
     () =>
       dynamic(() => import("@/components/map"), {
-        loading: () => (
-          <div className="h-[300px] bg-blue-50 animate-pulse rounded-2xl flex items-center justify-center">
-            <p className="text-[#1A365D]">...טוען מפה</p>
-          </div>
-        ),
+        loading: () => <div className="shimmer h-full w-full bg-sunken" role="status" aria-label="טוען מפה" />,
         ssr: false,
       }),
     []
   );
 
-  const galleryImages: GalleryImage[] =
-    business.business_photos.length > 0 && business.business_photos[0].url
-      ? business.business_photos.map((photo) => ({ src: photo.url || "", alt: photo.photo_info || "תמונת מסעדה" }))
-      : [
-          {
-            src: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=2274&auto=format&fit=crop",
-            alt: "תמונת מסעדה",
-          },
-          {
-            src: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?q=80&w=2274&auto=format&fit=crop",
-            alt: "תמונת מסעדה",
-          },
-        ];
+  const lat = Array.isArray(coordinates) ? coordinates[0] : (coordinates as { lat: number }).lat;
+  const lng = Array.isArray(coordinates) ? coordinates[1] : (coordinates as { lng: number }).lng;
+  const hasCoordinates = hasRealCoordinates(lat, lng);
+
+  // Only real photos supplied by the business — never stock imagery.
+  const galleryImages: GalleryImage[] = realPhotos(business.business_photos).map((photo) => ({
+    src: photo.url as string,
+    alt: photo.photo_info || `תמונה מ${business.business_name}`,
+  }));
+
+  const address = formatAddress(business.location);
+  const menu = business.food_item_types?.filter(Boolean) ?? [];
 
   const shareOnWhatsApp = () => {
     const text = window.location.href;
@@ -58,215 +55,270 @@ const BusinessDetails: React.FC<BusinessDetailsProps> = ({ business, coordinates
   };
 
   const openNavigation = (app: "waze" | "google" | "location") => {
-    // Get coordinates
-    const lat = Array.isArray(coordinates) ? coordinates[0] : coordinates.lat;
-    const lng = Array.isArray(coordinates) ? coordinates[1] : coordinates.lng;
-    if (!lat || !lng || lat === 0 || lng === 0) {
-      toast.error("לא ניתן לפתוח ניווט, מיקום לא זמין", { style: { color: "red" } });
+    if (!hasCoordinates) {
+      toast.error("לא ניתן לפתוח ניווט, מיקום לא זמין");
       return;
     }
-    let url = "";
     if (app === "waze") {
-      url = `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
-      window.open(url, "_blank");
+      window.open(`https://waze.com/ul?ll=${lat},${lng}&navigate=yes`, "_blank");
     } else if (app === "google") {
-      url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-      window.open(url, "_blank");
+      window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, "_blank");
     } else {
       router.push(`/?tab=location&lat=${lat}&lng=${lng}&radius=10`);
     }
   };
 
+  const goBack = () => {
+    // Only step back when the previous entry belongs to this site (same page load); otherwise go home.
+    if (hasInAppHistory() && window.history.length > 1) router.back();
+    else router.push("/");
+  };
+
+  const actions = (
+    <>
+      <ActionButton onClick={() => openNavigation("waze")} icon={<SiWaze className="text-[#33CCFF]" />} label="Waze" />
+      <ActionButton
+        onClick={() => openNavigation("google")}
+        icon={<SiGooglemaps className="text-[#4285F4]" />}
+        label="Google Maps"
+      />
+      <ActionButton onClick={shareOnWhatsApp} icon={<SiWhatsapp className="text-[#25D366]" />} label="שיתוף" />
+    </>
+  );
+
+  const mobileActions = (
+    <>
+      <ActionButton
+        stacked
+        onClick={() => openNavigation("waze")}
+        icon={<SiWaze className="text-[#33CCFF]" />}
+        label="Waze"
+      />
+      <ActionButton
+        stacked
+        onClick={() => openNavigation("google")}
+        icon={<SiGooglemaps className="text-[#4285F4]" />}
+        label="Google Maps"
+      />
+      <ActionButton stacked onClick={shareOnWhatsApp} icon={<SiWhatsapp className="text-[#25D366]" />} label="שיתוף" />
+    </>
+  );
+
   return (
-    <div dir="rtl" className="min-h-screen bg-gray-50 font-heebo mt-12">
-      <div className="container mx-auto px-4 py-6">
-        {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Sidebar - Kosher Info */}
-          <div className="order-2 lg:order-2">
-            <div className="sticky top-24">
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-sm font-normal text-red-500 text-center flex-1">
-                    (יש לבדוק כי תעודת הכשרות בעסק מתאימה לזו שנמצאת באתר)
-                  </p>
-                </div>
+    <div className="pb-24 lg:pb-0">
+      {/* ---------------------------------------------------------------- */}
+      {/* Header                                                            */}
+      {/* ---------------------------------------------------------------- */}
+      <div className="border-b border-line bg-surface">
+        <div className="container pb-7 pt-4 md:pb-10 md:pt-6">
+          <nav aria-label="פירורי לחם" className="mb-5 flex items-center gap-1 text-sm text-ink-3">
+            <button
+              type="button"
+              onClick={goBack}
+              className="-ms-2 inline-flex h-9 items-center gap-1 rounded-md px-2 font-medium text-ink-2 hover:bg-sunken hover:text-ink"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+              חזרה
+            </button>
+            <span aria-hidden className="text-line-strong">
+              /
+            </span>
+            <Link href="/" className="rounded px-1 hover:text-ink hover:underline underline-offset-4">
+              כל המקומות
+            </Link>
+            {business.location.city && (
+              <>
+                <span aria-hidden className="text-line-strong">
+                  /
+                </span>
+                <span className="truncate">{business.location.city}</span>
+              </>
+            )}
+          </nav>
 
-                <KosherCertificatesCard
-                  certificates={business.kosher_certificates}
-                  kosher_types={business.kosher_types}
-                />
-                <KosherSupervisorsCard supervisors={business.kosher_supervisors} />
-
-                <Card className="rounded-2xl shadow-md overflow-hidden mt-6">
-                  <CardContent className="p-0">
-                    <div className="h-full w-full">
-                      <Map position={coordinates} zoom={14} />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-medium text-[#1A365D] mb-2">כתובת</h3>
-                      <p className="flex items-center gap-2 text-gray-600 mb-3">
-                        <MapPin size={16} />
-                        {business.location.address} {business.location.street_number}, {business.location.city}
-                      </p>
-                      <div className="flex gap-2 mt-2">
-                        <Button
-                          onClick={() => openNavigation("waze")}
-                          className="flex-1 bg-[#33CCFF] hover:bg-[#2CB8E6] text-white"
-                        >
-                          <SiWaze size={16} className="mr-1" />
-                          Waze
-                        </Button>
-                        <Button
-                          onClick={() => openNavigation("google")}
-                          className="flex-1 bg-[#4285F4] hover:bg-[#3B77DB] text-white"
-                        >
-                          <SiGooglemaps size={16} className="mr-1" />
-                          Google Maps
-                        </Button>
-                        <Button
-                          onClick={() => shareOnWhatsApp()}
-                          className="flex-1 bg-[#25D366] hover:bg-[#1DA955] text-white"
-                        >
-                          <SiWhatsapp size={16} className="mr-1" />
-                          שתף
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
+          <div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gold-ink">
+                {[business.business_type, business.location.city].filter(Boolean).join(" · ")}
+              </p>
+              <h1 className="mt-1.5 font-display text-[2.1rem] font-semibold leading-[1.1] text-ink md:text-5xl">
+                {business.business_name}
+              </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {business.food_types?.map((type, i) => (
+                  <FoodTypeTag key={`${type}-${i}`} type={type} size="md" />
+                ))}
+                {!!business.business_rating && <Rating rating={business.business_rating} />}
+              </div>
+              {address && (
+                <p className="mt-3 flex items-center gap-1.5 text-[15px] text-ink-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-ink-3" aria-hidden />
+                  {address}
+                </p>
+              )}
             </div>
           </div>
 
-          {/* Main Content */}
-          <div className="order-1 lg:order-1 lg:col-span-2">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
-              {/* Header Info */}
-              <div className="bg-white rounded-2xl shadow-md p-6">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h1 className="text-3xl font-bold text-[#1A365D]">{business.business_name}</h1>
+          {business.business_details && (
+            <p className="mt-5 max-w-3xl whitespace-pre-line text-[15px] leading-relaxed text-ink-2 md:text-base">
+              {business.business_details}
+            </p>
+          )}
+        </div>
+      </div>
 
-                    <div className="flex items-center gap-4 text-gray-600 my-4">
-                      {business.business_rating && (
-                        <div className="flex items-center gap-1">
-                          <Rating rating={business.business_rating} />
-                          <span className="text-sm font-medium">{business.business_rating}</span>
-                        </div>
-                      )}
+      {/* ---------------------------------------------------------------- */}
+      {/* Body                                                              */}
+      {/* ---------------------------------------------------------------- */}
+      <div className="container py-8 md:py-10">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+          {/* Aside first in DOM order on mobile: kashrut is the most important information. */}
+          <aside className="space-y-6 lg:order-2">
+            <div className="space-y-6 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)]">
+              <KashrutPanel
+                kosherTypes={business.kosher_types}
+                certificates={business.kosher_certificates}
+                supervisors={business.kosher_supervisors}
+                today={today}
+              />
 
-                      <div className="flex items-center gap-1">
-                        <Badge className="bg-[#1A365D] text-white px-4">{business.business_type}</Badge>
-                        {business.food_types.map((type, idx) => (
-                          <Badge
-                            key={idx}
-                            variant="outline"
-                            className={`hebrew-side mr-2 ${
-                              type === "חלבי"
-                                ? "border-blue-500 bg-blue-50"
-                                : type === "בשרי"
-                                ? "border-red-500 bg-red-50"
-                                : "border-green-500 bg-green-50"
-                            }`}
-                          >
-                            {type}
-                          </Badge>
-                        ))}
-                      </div>
+              <section
+                aria-labelledby="location-title"
+                className="overflow-hidden rounded-xl border border-line bg-surface"
+              >
+                <div className="aspect-[4/3] w-full border-b border-line">
+                  {hasCoordinates ? (
+                    <Map position={coordinates} zoom={15} />
+                  ) : (
+                    <div className="flex h-full items-center justify-center bg-sunken text-sm text-ink-3">
+                      מיקום מדויק אינו זמין
                     </div>
-
-                    {business.business_details && (
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Info size={32} className="text-[#1A365D]" />
-                        <p>{business.business_details}</p>
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </div>
-              </div>
+                <div className="p-5">
+                  <h2 id="location-title" className="text-xs font-medium text-ink-3">
+                    כתובת
+                  </h2>
+                  <p className="mt-1 font-medium text-ink">{address || "לא צוינה כתובת"}</p>
+                  {business.location.location_details && business.location.location_details !== address && (
+                    <p className="mt-1 text-sm text-ink-3">{business.location.location_details}</p>
+                  )}
+                  <div className="mt-4 hidden grid-cols-3 gap-2 md:grid">{actions}</div>
+                </div>
+              </section>
+            </div>
+          </aside>
 
-              {/* Tabs Section */}
-              <Tabs dir="rtl" defaultValue="menu" className="bg-white rounded-2xl shadow-md overflow-hidden">
-                <TabsList className="w-full border-b border-gray-100 p-0 h-auto rounded-none bg-transparent">
-                  <TabsTrigger
-                    value="menu"
-                    className="flex-1 py-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-[#1A365D] data-[state=active]:shadow-none"
-                  >
-                    מה יש לאכול
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="reviews"
-                    className="flex-1 py-4 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-[#1A365D] data-[state=active]:shadow-none"
-                  >
-                    ביקורות
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="menu" className="pt-6 px-6 pb-8 focus-visible:outline-none">
-                  <h3 className="text-xl font-bold text-[#1A365D] mb-6">מה יש לאכול</h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    {business.food_item_types.map((item, idx) => (
-                      <FoodItemCard key={idx} name={item} />
-                    ))}
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="reviews" className="p-6 focus-visible:outline-none">
-                  <h3 className="text-xl font-bold text-[#1A365D] mb-6">ביקורות</h3>
-                  {/* TODO: Add option to write a review */}
-                  {/* <div className="space-y-6">
-                    <div className="rounded-lg bg-blue-50 p-4 text-center">
-                      <p className="text-[#1A365D]">היה לכם ניסיון במסעדה? שתפו את הביקורת שלכם</p>
-                      <Button className="mt-2 bg-[#1A365D] hover:bg-[#0F2542]">כתבו ביקורת</Button>
-                    </div>
-                  </div> */}
-                </TabsContent>
-              </Tabs>
-
-              {/* Gallery Section - Using SquareGallery Component */}
-              <div className="bg-white rounded-2xl shadow-md p-6">
-                <h3 className="text-xl font-bold text-[#1A365D] mb-4">תמונות מהמסעדה</h3>
+          <div className="min-w-0 space-y-10 lg:order-1">
+            {galleryImages.length > 0 && (
+              <section aria-labelledby="photos-title">
+                <h2 id="photos-title" className="mb-4 font-display text-2xl font-semibold text-ink">
+                  תמונות
+                </h2>
                 <SquareGallery images={galleryImages} />
-              </div>
+              </section>
+            )}
 
-              {/* Recommendations Section */}
-              <div className="bg-white rounded-2xl shadow-md p-6">
-                <div className="flex justify-between items-center mb-6">
-                  <h3 className="text-xl font-bold text-[#1A365D]">מסעדות נוספות באזור</h3>
-                  <Button onClick={() => openNavigation("location")} variant="ghost" className="text-[#1A365D] gap-1">
-                    הצג הכל <ChevronLeft size={16} />
-                  </Button>
-                </div>
-                <NearbyBusinesses coordinates={coordinates} />
+            <section aria-labelledby="menu-title">
+              <h2 id="menu-title" className="mb-4 font-display text-2xl font-semibold text-ink">
+                מה יש לאכול
+              </h2>
+              {menu.length > 0 ? (
+                <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {menu.map((item, i) => (
+                    <li
+                      key={`${item}-${i}`}
+                      className="flex min-h-12 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[15px] font-medium text-ink"
+                    >
+                      <UtensilsCrossed className="h-4 w-4 shrink-0 text-gold" aria-hidden />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-ink-3">העסק עדיין לא פירט את התפריט.</p>
+              )}
+            </section>
+
+            <section aria-labelledby="nearby-title">
+              <div className="mb-4 flex items-end justify-between gap-4">
+                <h2 id="nearby-title" className="font-display text-2xl font-semibold text-ink">
+                  מקומות נוספים באזור
+                </h2>
+                {hasCoordinates && (
+                  <button
+                    type="button"
+                    onClick={() => openNavigation("location")}
+                    className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-medium text-primary hover:bg-primary-tint"
+                  >
+                    הצג הכל
+                    <ChevronLeft className="h-4 w-4" aria-hidden />
+                  </button>
+                )}
               </div>
-            </motion.div>
+              {hasCoordinates ? (
+                <NearbyBusinesses coordinates={coordinates} excludeId={business.business_id} />
+              ) : (
+                <p className="text-sm text-ink-3">מיקום העסק אינו ידוע, ולכן לא ניתן להציג מקומות קרובים.</p>
+              )}
+            </section>
           </div>
         </div>
+      </div>
+
+      {/* Mobile action bar */}
+      <div
+        data-mobile-bar
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_hsl(222_38%_12%/0.18)] supports-[backdrop-filter]:backdrop-blur-md md:hidden"
+      >
+        <div className="grid grid-cols-3 gap-2">{mobileActions}</div>
       </div>
     </div>
   );
 };
 export default BusinessDetails;
 
-const FoodItemCard = ({ name }: { name: string }) => (
-  <motion.div
-    whileHover={{ y: -5 }}
-    className="bg-white rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all duration-300"
-  >
-    <div className="h-26 relative bg-gradient-to-tr from-blue-50 to-sky-100 flex items-center justify-center p-4">
-      <span className="text-lg font-bold text-[#1A365D] text-center">{name}</span>
-    </div>
-  </motion.div>
-);
+function ActionButton({
+  onClick,
+  icon,
+  label,
+  stacked = false,
+}: {
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+  stacked?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex min-w-0 items-center justify-center rounded-lg border border-line-strong bg-surface font-medium text-ink transition-colors",
+        stacked ? "h-14 flex-col gap-1 px-1 text-xs" : "h-11 gap-2 px-3 text-sm",
+        "hover:border-ink-3 hover:bg-paper [&_svg]:h-[18px] [&_svg]:w-[18px] [&_svg]:shrink-0"
+      )}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
 
 const Rating = ({ rating }: { rating: number | null }) => {
   const displayRating = rating || 0;
   return (
-    <div className="flex flex-row-reverse items-center gap-1 rtl">
-      {[...Array(5)].map((_, i) => (
-        <Star key={i} size={18} className={i < displayRating ? "text-amber-400 fill-amber-400" : "text-gray-300"} />
-      ))}
-    </div>
+    <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-gold-tint px-3 text-sm font-medium text-gold-ink">
+      <span className="flex items-center gap-0.5" aria-hidden>
+        {[...Array(5)].map((_, i) => (
+          <Star key={i} size={14} className={i < Math.round(displayRating) ? "fill-gold text-gold" : "text-gold/40"} />
+        ))}
+      </span>
+      <span>
+        <span className="sr-only">דירוג </span>
+        {rating}
+        <span className="sr-only"> מתוך 5</span>
+      </span>
+    </span>
   );
 };
