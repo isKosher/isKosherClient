@@ -158,6 +158,9 @@ export interface BusinessPreview {
     address: string;
     street_number: number;
     city: string;
+    /** Present on `/discover/nearby` results. */
+    latitude?: number;
+    longitude?: number;
   };
   business_photos: BusinessPhoto[];
   kosher_types: KosherType[];

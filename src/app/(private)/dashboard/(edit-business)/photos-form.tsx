@@ -1,10 +1,9 @@
 "use client";
 import type React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { UserOwnedBusinessResponse } from "@/types";
-import { Plus, Trash2 } from "lucide-react";
+import { ImageIcon, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FileUploader } from "@/components/file-uploader";
@@ -35,6 +34,7 @@ export default function PhotosForm({ business, onClose }: PhotosFormProps) {
   const [uploadedInfo, setUploadedInfo] = useState<FileUploadResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fieldId = useId();
 
   const handleRemovePhoto = async (photo: Photo) => {
     try {
@@ -126,112 +126,123 @@ export default function PhotosForm({ business, onClose }: PhotosFormProps) {
         e.preventDefault();
         onClose(true, "התמונות עודכנו בהצלחה");
       }}
-      className="space-y-6"
+      className="space-y-6 text-ink"
       dir="rtl"
     >
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <Label className="text-[#1A365D] text-lg">תמונות העסק</Label>
+      <section className="space-y-4" aria-labelledby={`${fieldId}-heading`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h3 id={`${fieldId}-heading`} className="text-sm font-semibold text-ink">
+              תמונות העסק
+            </h3>
+            <p className="text-xs text-ink-3">תמונות של המקום, האוכל והאווירה</p>
+          </div>
           {!isAdding && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="text-[#1A365D] border-sky-200"
-              onClick={() => setIsAdding(true)}
-            >
-              <Plus className="h-4 w-4 ml-1" /> הוסף תמונה
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsAdding(true)}>
+              <Plus aria-hidden /> הוספת תמונה
             </Button>
           )}
         </div>
 
         {isAdding && (
-          <Card className="border-sky-200 mb-4">
-            <CardContent className="p-4 space-y-3">
-              <FileUploader
-                label="תמונת עסק"
-                value={photoFile}
-                onChange={handlePhotoFileChange}
-                uploaderType={FileUploaderType.IMAGE}
-                folderType={FolderType.BUSINESS_PHOTOS}
-                maxSizeMB={5}
-                direction="rtl"
-                uploadedInfo={uploadedInfo}
-                provider={StorageProvider.SUPABASE}
-              />
+          <div
+            className="space-y-5 rounded-lg border border-line-strong bg-paper/50 p-4"
+            role="group"
+            aria-label="הוספת תמונה"
+          >
+            <FileUploader
+              label="תמונת עסק"
+              value={photoFile}
+              onChange={handlePhotoFileChange}
+              uploaderType={FileUploaderType.IMAGE}
+              folderType={FolderType.BUSINESS_PHOTOS}
+              maxSizeMB={5}
+              direction="rtl"
+              uploadedInfo={uploadedInfo}
+              provider={StorageProvider.SUPABASE}
+            />
 
-              <div>
-                <Label className="text-[#1A365D]">תיאור התמונה</Label>
-                <Textarea
-                  placeholder="הזן תיאור לתמונה"
-                  className="border-sky-200 focus:border-sky-500 mt-1"
-                  value={newPhoto.photo_info || ""}
-                  onChange={(e) => setNewPhoto({ ...newPhoto, photo_info: e.target.value })}
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    deleteUploadedPhoto();
-                    setIsAdding(false);
-                    setPhotoFile(null);
-                    setUploadedInfo(null);
-                    setNewPhoto({ url: "", photo_info: "" });
-                  }}
-                  className="border-gray-300"
-                >
-                  ביטול
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="bg-[#1A365D] hover:bg-[#2D4A6D]"
-                  onClick={handleAddPhoto}
-                  disabled={isLoading}
-                >
-                  הוסף
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldId}-photo-info`} className="text-ink">
+                תיאור התמונה
+              </Label>
+              <Textarea
+                id={`${fieldId}-photo-info`}
+                placeholder="הזן תיאור לתמונה"
+                value={newPhoto.photo_info || ""}
+                onChange={(e) => setNewPhoto({ ...newPhoto, photo_info: e.target.value })}
+              />
+              <p className="text-xs text-ink-3">משמש גם כטקסט חלופי לקוראי מסך</p>
+            </div>
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  deleteUploadedPhoto();
+                  setIsAdding(false);
+                  setPhotoFile(null);
+                  setUploadedInfo(null);
+                  setNewPhoto({ url: "", photo_info: "" });
+                }}
+              >
+                ביטול
+              </Button>
+              <Button type="button" size="sm" onClick={handleAddPhoto} disabled={isLoading}>
+                הוספה
+              </Button>
+            </div>
+          </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        {photos.length === 0 && !isAdding && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
+            <ImageIcon className="h-5 w-5 text-ink-3" aria-hidden />
+            <p className="text-sm text-ink-3">עדיין לא הועלו תמונות</p>
+          </div>
+        )}
+
+        {photos.length > 0 && (
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
           {photos.map((photo) => (
-            <Card key={photo.id} className="border-sky-200 overflow-hidden">
-              <div className="relative aspect-square">
+            <li key={photo.id} className="overflow-hidden rounded-lg border border-line bg-paper/50">
+              <div className="relative aspect-square bg-sunken">
                 <img
                   src={photo.url || "/placeholder.svg"}
                   alt={photo.photo_info || "תמונת עסק"}
-                  className="object-cover w-full h-full"
+                  className="h-full w-full object-cover"
                 />
                 <Button
                   type="button"
-                  variant="destructive"
-                  size="sm"
-                  className="absolute top-2 right-2 h-8 w-8 p-0 rounded-full"
+                  variant="outline"
+                  size="icon"
+                  className="absolute end-2 top-2 rounded-full border-line shadow-float hover:border-destructive hover:text-destructive"
                   onClick={() => handleRemovePhoto(photo)}
                   disabled={isLoading}
+                  aria-label={photo.photo_info ? `מחיקת התמונה: ${photo.photo_info}` : "מחיקת התמונה"}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 aria-hidden />
                 </Button>
               </div>
-              <CardContent className="p-3">
-                {photo.photo_info && <p className="text-sm text-[#2D4A6D] truncate">{photo.photo_info}</p>}
-              </CardContent>
-            </Card>
+              {photo.photo_info && (
+                <p className="truncate border-t border-line px-3 py-2.5 text-sm text-ink-2">{photo.photo_info}</p>
+              )}
+            </li>
           ))}
-        </div>
-      </div>
+        </ul>
+        )}
+      </section>
 
-      <div className="flex flex-col space-y-2">
-        {error && <div className="bg-red-50 text-red-600 p-2 rounded-md text-sm">{error}</div>}
-        <div className="flex justify-start gap-2 pt-4">
-          <Button type="submit" className="bg-[#1A365D] hover:bg-[#2D4A6D]" disabled={isLoading || isAdding}>
-            {"שמור שינויים"}
+      <div className="dialog-actions space-y-3">
+        {error && (
+          <div className="rounded-lg bg-expired-tint px-3 py-2.5 text-sm text-expired" role="alert">
+            {error}
+          </div>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="submit" className="sm:min-w-28" disabled={isLoading || isAdding}>
+            שמירה
           </Button>
         </div>
       </div>

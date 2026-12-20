@@ -35,7 +35,7 @@ export async function getRestaurant(id: string): Promise<BusinessDetailsResponse
 
 export async function getSearchTerm(text: string): Promise<BusinessSearchResult[]> {
   try {
-    const response = await serverApi.get<BusinessSearchResult[]>(`/discover/search?query=${text}`, {
+    const response = await serverApi.get<BusinessSearchResult[]>(`/discover/search?query=${encodeURIComponent(text)}`, {
       tags: ["restaurants"],
       cache: "force-cache",
     });
@@ -87,4 +87,31 @@ export async function getNearbyBusinesses(
     console.error("Error fetching nearby businesses:", error);
     throw error;
   }
+}
+
+/**
+ * Same request as `getRestaurantsAction`, but keeps the pagination metadata
+ * (`total_elements`, `total_pages`) so the UI can show result counts.
+ */
+export async function getRestaurantsPageAction(page: number = 1): Promise<PageResponse<BusinessPreview>> {
+  return serverApi.get<PageResponse<BusinessPreview>>(`/discover/preview?size=${DEFAULT_SIZE_PAGE}&page=${page}`, {
+    cache: "force-cache",
+    tags: ["restaurants"],
+    timeout: TIMEOUT_MS,
+  });
+}
+
+/** Same request as `getFilterParams`, but keeps the pagination metadata. */
+export async function getFilterPageAction(params: string): Promise<PageResponse<BusinessPreview>> {
+  const urlParams = new URLSearchParams(params);
+  if (!urlParams.has("page")) {
+    urlParams.append("page", "0");
+  }
+  return serverApi.get<PageResponse<BusinessPreview>>(
+    `/discover/filter?size=${DEFAULT_SIZE_PAGE}&${urlParams.toString()}`,
+    {
+      tags: ["restaurants"],
+      cache: "force-cache",
+    }
+  );
 }

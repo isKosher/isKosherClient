@@ -1,61 +1,83 @@
 "use client";
 import React from "react";
-import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Calendar } from "lucide-react";
+import { AlertTriangle, Calendar, CalendarClock, FileX2 } from "lucide-react";
 import { KosherCertificate } from "@/types";
 import KosherCertificateViewer from "./Kosher-certificate-viewer";
+import {
+  realCertificates,
+  CERTIFICATE_STATUS_LABEL,
+  type CertificateStatus,
+  certificateStatus,
+  formatHebrewDate,
+} from "@/lib/kosher";
+import { cn } from "@/lib/utils";
 
 type KosherCertificatesListProps = {
   certificates: KosherCertificate[];
 };
 
-const KosherCertificatesList: React.FC<KosherCertificatesListProps> = ({ certificates }) => {
-  const isExpired = (expirationDate: string | Date) => {
-    const currentDate = new Date();
-    const expDate = new Date(expirationDate);
-    return expDate < currentDate;
-  };
+const STATUS_VARIANT: Record<CertificateStatus, "valid" | "expired" | "notice" | "secondary"> = {
+  valid: "valid",
+  expiring: "notice",
+  expired: "expired",
+  undated: "secondary",
+};
+
+const KosherCertificatesList: React.FC<KosherCertificatesListProps> = ({ certificates: allCertificates }) => {
+  // The API sends an all-null placeholder record when there are no certificates.
+  const certificates = realCertificates(allCertificates);
+  if (certificates.length === 0) {
+    return (
+      <div className="flex items-start gap-3 rounded-lg bg-sunken/60 p-4">
+        <FileX2 className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" aria-hidden />
+        <p className="text-sm leading-relaxed text-ink-2">עדיין לא הועלו תעודות כשרות לעסק זה.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      {certificates.map((certificate) => {
-        const expired = certificate.expiration_date ? isExpired(certificate.expiration_date) : true;
+    <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {certificates.map((certificate, index) => {
+        const status = certificateStatus(certificate);
+        const date = formatHebrewDate(certificate.expiration_date);
 
         return (
-          <Card
-            key={certificate.id}
-            className="border border-blue-100 shadow-sm rounded-2xl hover:shadow-md transition"
+          <li
+            key={certificate.id ?? index}
+            className={cn(
+              "flex flex-col rounded-lg border p-4",
+              status === "expired" ? "border-expired/25 bg-expired-tint/40" : "border-line bg-paper/60"
+            )}
           >
-            <CardHeader className="pb-2">
-              <div className="flex justify-between items-center">
-                <div>
-                  <CardTitle className="text-lg font-semibold text-[#1A365D]">תעודת כשרות</CardTitle>
-                  <CardDescription className="text-gray-600 flex items-center gap-2 mt-1">
-                    <Calendar size={14} />
-                    תוקף עד:{" "}
-                    {certificate.expiration_date
-                      ? new Date(certificate.expiration_date).toLocaleDateString("he-IL")
-                      : "לא צוין תאריך"}
-                  </CardDescription>
-                </div>
-                <Badge
-                  className={
-                    expired
-                      ? "bg-red-50 text-red-600 border border-red-100 hover:bg-red-100"
-                      : "bg-green-50 text-green-600 border border-green-100 hover:bg-green-100"
-                  }
-                >
-                  {expired ? "פג תוקף" : "בתוקף"}
-                </Badge>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium text-ink">תעודת כשרות</p>
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-ink-2">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden />
+                  <span>{status === "expired" ? "פגה ב־" : status === "undated" || !date ? "תאריך תוקף:" : "בתוקף עד"}</span>
+                  <span className="font-medium text-ink">{date ?? "לא צוין תאריך"}</span>
+                </p>
               </div>
-            </CardHeader>
+              <Badge variant={STATUS_VARIANT[status]} className="h-6 shrink-0">
+                {status === "expired" ? (
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+                )}
+                {CERTIFICATE_STATUS_LABEL[status]}
+              </Badge>
+            </div>
 
-            {certificate.certificate && <KosherCertificateViewer certificateUrl={certificate.certificate} />}
-          </Card>
+            {certificate.certificate && (
+              <div className="mt-4">
+                <KosherCertificateViewer certificateUrl={certificate.certificate} />
+              </div>
+            )}
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 };
 

@@ -40,123 +40,126 @@ export function Step4Supervision() {
 
     if (uploadResponse) {
       setUploadedInfo(uploadResponse);
-      setValue("kosher_certificate.certificate", uploadResponse.web_view_link);
+      setValue("kosher_certificate.certificate", uploadResponse.web_view_link, { shouldValidate: true });
       setValue("kosher_certificate.file_id", uploadResponse.id);
     } else if (file === null) {
-      setValue("kosher_certificate.certificate", "");
+      setValue("kosher_certificate.certificate", "", { shouldValidate: true });
       setValue("kosher_certificate.file_id", "");
       setUploadedInfo(null);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-[#1A365D]">פיקוח וכשרות</h2>
+    <div className="space-y-8">
+      <header className="space-y-1">
+        <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">פיקוח וכשרות</h2>
+        <p className="text-sm text-ink-3">פרטי המשגיח ותעודת הכשרות של העסק.</p>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* Supervisor */}
+      <section aria-labelledby="supervisor-heading" className="space-y-5">
+        <h3 id="supervisor-heading" className="text-sm font-semibold text-ink">
+          המשגיח
+        </h3>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <FormField
+            control={control}
+            name="supervisor.name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>שם המשגיח</FormLabel>
+                <FormControl>
+                  <Input {...field} />
+                </FormControl>
+                <FormMessage className="text-xs" />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={control}
+            name="supervisor.contact_info"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>פרטי התקשרות</FormLabel>
+                <FormControl>
+                  <Input type="text" {...field} />
+                </FormControl>
+                <FormMessage className="text-xs" />
+              </FormItem>
+            )}
+          />
+        </div>
+
         <FormField
           control={control}
-          name="supervisor.name"
+          name="supervisor.authority"
           render={({ field }) => (
-            <FormItem className="group">
-              <FormLabel className="text-[#1A365D] font-semibold transition-colors group-focus-within:text-sky-600">
-                שם המשגיח
-              </FormLabel>
+            <FormItem>
+              <FormLabel>רשות הפיקוח</FormLabel>
               <FormControl>
-                <Input
-                  {...field}
-                  className="border-2 border-sky-100 focus:border-sky-400 focus:ring-4 focus:ring-sky-100 transition-all duration-300 hover:border-sky-200 bg-gradient-to-r from-white to-sky-50/30"
-                />
+                <Input {...field} />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
+      </section>
+
+      {/* Certificate */}
+      <section aria-labelledby="certificate-heading" className="space-y-5 border-t border-line pt-6">
+        <h3 id="certificate-heading" className="text-sm font-semibold text-ink">
+          תעודת הכשרות
+        </h3>
+
+        <div className="rounded-xl border border-line bg-paper p-4 sm:p-5">
+          <FormField
+            control={control}
+            name="kosher_certificate.certificate"
+            render={({ fieldState }) => (
+              <>
+                <FileUploader
+                  label="אישור כשרות"
+                  value={certificateFile}
+                  uploaderType={FileUploaderType.IMAGE}
+                  onChange={handleCertificateChange}
+                  folderType={FolderType.CERTIFICATES}
+                  className="w-full"
+                  // Pass the uploadedInfo to the FileUploader so it can show the preview
+                  // and properly handle deletion of existing file
+                  uploadedInfo={uploadedInfo}
+                />
+                {fieldState.error?.message && (
+                  <p className="mt-2 text-xs font-medium text-destructive">{fieldState.error.message}</p>
+                )}
+              </>
+            )}
+          />
+        </div>
+
+        {/* Expiration date */}
         <FormField
           control={control}
-          name="supervisor.contact_info"
+          name="kosher_certificate.expiration_date"
           render={({ field }) => (
-            <FormItem className="group">
-              <FormLabel className="text-[#1A365D] font-semibold transition-colors group-focus-within:text-sky-600">
-                פרטי התקשרות
-              </FormLabel>
+            <FormItem className="flex flex-col md:max-w-sm">
+              <FormLabel>תאריך תפוגת תעודה</FormLabel>
               <FormControl>
-                <Input
-                  type="text"
-                  {...field}
-                  className="border-2 border-sky-100 focus:border-sky-400 focus:ring-4 focus:ring-sky-100 transition-all duration-300 hover:border-sky-200 bg-gradient-to-r from-white to-sky-50/30"
+                <DatePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={(date) => !isDateValid(date)}
+                  placeholder="בחר תאריך תפוגה"
+                  variant="modern"
+                  dir="rtl"
+                  showIcons={true}
                 />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
-      </div>
-
-      <FormField
-        control={control}
-        name="supervisor.authority"
-        render={({ field }) => (
-          <FormItem className="group">
-            <FormLabel className="text-[#1A365D] font-semibold transition-colors group-focus-within:text-sky-600">
-              רשות הפיקוח
-            </FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                className="border-2 border-sky-100 focus:border-sky-400 focus:ring-4 focus:ring-sky-100 transition-all duration-300 hover:border-sky-200 bg-gradient-to-r from-white to-sky-50/30"
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      {/* Enhanced Certificate upload */}
-      <div className="bg-gradient-to-br from-sky-50/50 to-blue-50/30 p-6 rounded-xl border border-sky-100">
-        <FormField
-          control={control}
-          name="kosher_certificate.certificate"
-          render={({ field }) => (
-            <FileUploader
-              label="אישור כשרות"
-              value={certificateFile}
-              uploaderType={FileUploaderType.IMAGE}
-              onChange={handleCertificateChange}
-              folderType={FolderType.CERTIFICATES}
-              className="w-full"
-              // Pass the uploadedInfo to the FileUploader so it can show the preview
-              // and properly handle deletion of existing file
-              uploadedInfo={uploadedInfo}
-            />
-          )}
-        />
-      </div>
-
-      {/* Enhanced Date Picker using the new component */}
-      <FormField
-        control={control}
-        name="kosher_certificate.expiration_date"
-        render={({ field }) => (
-          <FormItem className="flex flex-col group">
-            <FormLabel className="text-[#1A365D] font-semibold mb-3 transition-colors group-focus-within:text-sky-600">
-              תאריך תפוגת תעודה
-            </FormLabel>
-            <FormControl>
-              <DatePicker
-                value={field.value}
-                onChange={field.onChange}
-                disabled={(date) => !isDateValid(date)}
-                placeholder="בחר תאריך תפוגה"
-                variant="modern"
-                dir="rtl"
-                showIcons={true}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      </section>
     </div>
   );
 }

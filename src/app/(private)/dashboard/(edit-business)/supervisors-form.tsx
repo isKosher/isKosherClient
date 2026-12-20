@@ -1,12 +1,12 @@
 "use client";
 import type React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { UserOwnedBusinessResponse } from "@/types";
-import { Plus, Trash2, Edit } from "lucide-react";
+import { Loader2, Mail, Pencil, Phone, Plus, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { isEmail } from "@/lib/kosher";
 import {
   updateBusinessSupervisor,
   deleteBusinessSupervisor,
@@ -44,6 +44,7 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
     deleting: null,
   });
   const [error, setError] = useState<string | null>(null);
+  const fieldId = useId();
 
   const handleAddSupervisor = async () => {
     if (!newSupervisor.name || !newSupervisor.authority || !newSupervisor.contact_info) {
@@ -136,96 +137,113 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <Label className="text-[#1A365D] text-lg">משגיחי כשרות</Label>
+    <div className="space-y-6 text-ink" dir="rtl">
+      <section className="space-y-4" aria-labelledby={`${fieldId}-heading`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h3 id={`${fieldId}-heading`} className="text-sm font-semibold text-ink">
+              משגיחי כשרות
+            </h3>
+            <p className="text-xs text-ink-3">המשגיחים האחראים על הכשרות בעסק ופרטי הקשר שלהם</p>
+          </div>
           {!isAdding && (
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="text-[#1A365D] border-sky-200"
               onClick={() => setIsAdding(true)}
               disabled={!!editingSupervisor}
             >
-              <Plus className="h-4 w-4 ml-1" /> הוסף משגיח
+              <Plus aria-hidden /> הוספת משגיח
             </Button>
           )}
         </div>
 
         {isAdding && (
-          <Card className="border-sky-200 mb-4">
-            <CardContent className="p-4 space-y-3">
-              <div>
-                <Label className="text-[#1A365D]">שם המשגיח</Label>
-                <Input
-                  placeholder="הזן את שם המשגיח"
-                  className="border-sky-200 focus:border-sky-500 mt-1"
-                  value={newSupervisor.name}
-                  onChange={(e) => setNewSupervisor({ ...newSupervisor, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label className="text-[#1A365D]">רשות</Label>
-                <Input
-                  placeholder="הזן את שם הרשות"
-                  className="border-sky-200 focus:border-sky-500 mt-1"
-                  value={newSupervisor.authority}
-                  onChange={(e) => setNewSupervisor({ ...newSupervisor, authority: e.target.value })}
-                />
-              </div>
-              <div>
-                <Label className="text-[#1A365D]">פרטי קשר</Label>
-                <Input
-                  placeholder="הזן מספר טלפון"
-                  className="border-sky-200 focus:border-sky-500 mt-1"
-                  value={newSupervisor.contact_info}
-                  onChange={(e) => setNewSupervisor({ ...newSupervisor, contact_info: e.target.value })}
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCancelAdd}
-                  className="border-gray-300"
-                  disabled={loadingStates.adding}
-                >
-                  ביטול
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  className="bg-[#1A365D] hover:bg-[#2D4A6D]"
-                  onClick={handleAddSupervisor}
-                  disabled={loadingStates.adding}
-                >
-                  {loadingStates.adding ? (
-                    <>
-                      <span className="ml-2">מוסיף...</span>
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    </>
-                  ) : (
-                    "הוסף"
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <div
+            className="space-y-5 rounded-lg border border-line-strong bg-paper/50 p-4"
+            role="group"
+            aria-label="הוספת משגיח"
+          >
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldId}-new-name`} className="text-ink">
+                שם המשגיח
+              </Label>
+              <Input
+                id={`${fieldId}-new-name`}
+                placeholder="הזן את שם המשגיח"
+                value={newSupervisor.name}
+                onChange={(e) => setNewSupervisor({ ...newSupervisor, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldId}-new-authority`} className="text-ink">
+                רשות
+              </Label>
+              <Input
+                id={`${fieldId}-new-authority`}
+                placeholder="הזן את שם הרשות"
+                value={newSupervisor.authority}
+                onChange={(e) => setNewSupervisor({ ...newSupervisor, authority: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${fieldId}-new-contact`} className="text-ink">
+                פרטי קשר
+              </Label>
+              <Input
+                id={`${fieldId}-new-contact`}
+                dir="ltr"
+                placeholder="הזן מספר טלפון"
+                className="text-end"
+                value={newSupervisor.contact_info}
+                onChange={(e) => setNewSupervisor({ ...newSupervisor, contact_info: e.target.value })}
+              />
+              <p className="text-xs text-ink-3">טלפון או כתובת דוא״ל</p>
+            </div>
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCancelAdd}
+                disabled={loadingStates.adding}
+              >
+                ביטול
+              </Button>
+              <Button type="button" size="sm" onClick={handleAddSupervisor} disabled={loadingStates.adding}>
+                {loadingStates.adding ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden />
+                    <span>מוסיף...</span>
+                  </>
+                ) : (
+                  "הוספה"
+                )}
+              </Button>
+            </div>
+          </div>
         )}
 
-        <div className="space-y-3">
+        {supervisors.length === 0 && !isAdding && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
+            <UserRound className="h-5 w-5 text-ink-3" aria-hidden />
+            <p className="text-sm text-ink-3">עדיין לא נוספו משגיחים לעסק</p>
+          </div>
+        )}
+
+        {supervisors.length > 0 && (
+        <ul className="space-y-3">
           {supervisors.map((supervisor) => (
-            <Card key={supervisor.id} className="border-sky-200">
-              <CardContent className="p-4">
+            <li key={supervisor.id} className="rounded-lg border border-line bg-paper/50 p-4">
                 {editingSupervisor?.id === supervisor.id ? (
-                  <div className="space-y-3">
-                    <div>
-                      <Label className="text-[#1A365D]">שם המשגיח</Label>
+                  <div className="space-y-5" role="group" aria-label={`עריכת ${supervisor.name}`}>
+                    <div className="space-y-2">
+                      <Label htmlFor={`${fieldId}-edit-name`} className="text-ink">
+                        שם המשגיח
+                      </Label>
                       <Input
-                        className="border-sky-200 focus:border-sky-500 mt-1"
+                        id={`${fieldId}-edit-name`}
                         value={editingSupervisor.name}
                         onChange={(e) =>
                           setEditingSupervisor({
@@ -235,10 +253,12 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
                         }
                       />
                     </div>
-                    <div>
-                      <Label className="text-[#1A365D]">רשות</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor={`${fieldId}-edit-authority`} className="text-ink">
+                        רשות
+                      </Label>
                       <Input
-                        className="border-sky-200 focus:border-sky-500 mt-1"
+                        id={`${fieldId}-edit-authority`}
                         value={editingSupervisor.authority}
                         onChange={(e) =>
                           setEditingSupervisor({
@@ -248,10 +268,14 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
                         }
                       />
                     </div>
-                    <div>
-                      <Label className="text-[#1A365D]">פרטי קשר</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor={`${fieldId}-edit-contact`} className="text-ink">
+                        פרטי קשר
+                      </Label>
                       <Input
-                        className="border-sky-200 focus:border-sky-500 mt-1"
+                        id={`${fieldId}-edit-contact`}
+                        dir="ltr"
+                        className="text-end"
                         value={editingSupervisor.contact_info}
                         onChange={(e) =>
                           setEditingSupervisor({
@@ -261,13 +285,12 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
                         }
                       />
                     </div>
-                    <div className="flex justify-end gap-2 pt-2">
+                    <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={handleCancelEdit}
-                        className="border-gray-300"
                         disabled={loadingStates.editing === supervisor.id}
                       >
                         ביטול
@@ -275,75 +298,85 @@ export default function SupervisorsForm({ business, onClose }: SupervisorsFormPr
                       <Button
                         type="button"
                         size="sm"
-                        className="bg-[#1A365D] hover:bg-[#2D4A6D]"
                         onClick={() => handleUpdateSupervisor(editingSupervisor)}
                         disabled={loadingStates.editing === supervisor.id}
                       >
                         {loadingStates.editing === supervisor.id ? (
                           <>
-                            <span className="ml-2">מעדכן...</span>
-                            <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                            <Loader2 className="animate-spin" aria-hidden />
+                            <span>מעדכן...</span>
                           </>
                         ) : (
-                          "שמור"
+                          "שמירה"
                         )}
                       </Button>
                     </div>
                   </div>
                 ) : (
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-medium text-[#1A365D]">{supervisor.name}</h4>
-                      <p className="text-[#2D4A6D] text-sm">{supervisor.authority}</p>
-                      <p className="text-[#2D4A6D] text-sm mt-1" dir="ltr">
-                        {supervisor.contact_info}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 space-y-1">
+                      <h4 className="font-medium text-ink">{supervisor.name}</h4>
+                      <p className="text-sm text-ink-2">{supervisor.authority}</p>
+                      <p className="flex items-center gap-1.5 text-sm text-ink-3">
+                        {isEmail(supervisor.contact_info ?? "") ? (
+                          <Mail className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        ) : (
+                          <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        )}
+                        <span dir="ltr" className="ltr-nums min-w-0 truncate">
+                          {supervisor.contact_info}
+                        </span>
                       </p>
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex shrink-0 gap-1">
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
+                        size="icon"
                         onClick={() => handleEditClick(supervisor)}
                         disabled={!!editingSupervisor || isAdding}
+                        aria-label={`עריכת ${supervisor.name}`}
                       >
-                        <Edit className="h-4 w-4" />
+                        <Pencil aria-hidden />
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                        size="icon"
+                        className="text-ink-3 hover:bg-expired-tint hover:text-expired"
                         onClick={() => handleDeleteSupervisor(supervisor.id)}
                         disabled={loadingStates.deleting === supervisor.id || !!editingSupervisor || isAdding}
+                        aria-label={`מחיקת ${supervisor.name}`}
                       >
                         {loadingStates.deleting === supervisor.id ? (
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-red-500 border-t-transparent"></div>
+                          <Loader2 className="animate-spin" aria-hidden />
                         ) : (
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 aria-hidden />
                         )}
                       </Button>
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+            </li>
           ))}
+        </ul>
+        )}
+      </section>
+
+      {error && (
+        <div className="rounded-lg bg-expired-tint px-3 py-2.5 text-sm text-expired" role="alert">
+          {error}
         </div>
-      </div>
+      )}
 
-      {error && <div className="bg-red-50 text-red-600 p-3 rounded-md text-sm border border-red-200">{error}</div>}
-
-      <div className="flex justify-start pt-4">
+      <div className="dialog-actions flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
           onClick={() => onClose(true)}
-          className="border-gray-300"
           disabled={Object.values(loadingStates).some(Boolean) || !!editingSupervisor || isAdding}
         >
-          סגור
+          סגירה
         </Button>
       </div>
     </div>

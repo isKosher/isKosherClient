@@ -11,12 +11,17 @@ import type { FormData } from "@/lib/schemaCreateBusiness";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
 import { getCityRegion, getCoordinates, searchCities, searchStreets } from "@/services/geoapify-service";
 
+const SUGGESTION_ITEM_CLASS =
+  "min-h-10 cursor-pointer rounded-md px-3 py-2 text-start text-sm text-ink data-[selected=true]:bg-primary-tint data-[selected=true]:text-primary";
+
 export function Step2Location() {
   const form = useFormContext<FormData>();
 
   const city = form.watch("location.city");
   const street = form.watch("location.address");
   const streetNumber = form.watch("location.street_number");
+  // Display only: the region is resolved automatically from the selected city.
+  const region = form.watch("location.region");
 
   const [cityInput, setCityInput] = useState(city || "");
   const [streetInput, setStreetInput] = useState(street || "");
@@ -274,7 +279,10 @@ export function Step2Location() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-2xl font-semibold text-sky-800">מיקום העסק</h2>
+      <header className="space-y-1">
+        <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">מיקום העסק</h2>
+        <p className="text-sm text-ink-3">בחרו עיר ורחוב מתוך ההצעות כדי שנוכל למקם את העסק במפה.</p>
+      </header>
 
       <div className="relative" ref={cityDropdownRef}>
         <FormField
@@ -283,8 +291,8 @@ export function Step2Location() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>עיר</FormLabel>
-              <FormControl>
-                <div className="relative">
+              <div className="relative">
+                <FormControl>
                   <Input
                     ref={cityInputRef}
                     placeholder="הקלד שם עיר (לפחות 2 תווים)..."
@@ -296,16 +304,20 @@ export function Step2Location() {
                       }
                       setShowStreetSuggestions(false);
                     }}
-                    className="text-right"
+                    autoComplete="off"
+                    className="pe-10"
                   />
-                  {(isLoadingCity || isLoadingRegion) && (
-                    <Loader2 className="absolute left-2 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
-                  )}
-                </div>
-              </FormControl>
+                </FormControl>
+                {(isLoadingCity || isLoadingRegion) && (
+                  <Loader2
+                    className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-3"
+                    aria-hidden
+                  />
+                )}
+              </div>
               {showCitySuggestions && citySuggestions.length > 0 && (
-                <div className="absolute z-10 w-full bg-white rounded-md border shadow-lg mt-1">
-                  <Command>
+                <div className="absolute inset-x-0 z-20 mt-1 overflow-hidden rounded-lg border border-line bg-surface shadow-float">
+                  <Command className="rounded-none bg-surface">
                     <CommandList>
                       <CommandGroup>
                         {citySuggestions.map((cityOption) => (
@@ -323,7 +335,7 @@ export function Step2Location() {
                               form.setValue("location.latitude", undefined);
                               form.setValue("location.longitude", undefined);
                             }}
-                            className="text-right"
+                            className={SUGGESTION_ITEM_CLASS}
                           >
                             {cityOption}
                           </CommandItem>
@@ -333,7 +345,15 @@ export function Step2Location() {
                   </Command>
                 </div>
               )}
-              <FormMessage />
+              {region && (
+                <p className="text-xs text-ink-3">
+                  אזור: <span className="font-medium text-ink-2">{region}</span>
+                </p>
+              )}
+              {!region && form.formState.errors.location?.region?.message && (
+                <p className="text-xs text-destructive">{form.formState.errors.location.region.message}</p>
+              )}
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
@@ -346,8 +366,8 @@ export function Step2Location() {
           render={({ field }) => (
             <FormItem>
               <FormLabel>רחוב</FormLabel>
-              <FormControl>
-                <div className="relative">
+              <div className="relative">
+                <FormControl>
                   <Input
                     ref={streetInputRef}
                     placeholder="הקלד שם רחוב (לפחות 2 תווים)..."
@@ -359,17 +379,22 @@ export function Step2Location() {
                       }
                       setShowCitySuggestions(false);
                     }}
-                    className="text-right"
+                    autoComplete="off"
+                    className="pe-10"
                     disabled={!city}
                   />
-                  {isLoadingStreet && (
-                    <Loader2 className="absolute left-2 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
-                  )}
-                </div>
-              </FormControl>
+                </FormControl>
+                {isLoadingStreet && (
+                  <Loader2
+                    className="pointer-events-none absolute end-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-3"
+                    aria-hidden
+                  />
+                )}
+              </div>
+              {!city && <p className="text-xs text-ink-3">יש לבחור עיר תחילה.</p>}
               {showStreetSuggestions && streetSuggestions.length > 0 && (
-                <div className="absolute z-10 w-full bg-white rounded-md border shadow-lg mt-1">
-                  <Command>
+                <div className="absolute inset-x-0 z-20 mt-1 overflow-hidden rounded-lg border border-line bg-surface shadow-float">
+                  <Command className="rounded-none bg-surface">
                     <CommandList>
                       <CommandGroup>
                         {streetSuggestions.map((streetOption, index) => (
@@ -383,7 +408,7 @@ export function Step2Location() {
                               form.setValue("location.latitude", undefined);
                               form.setValue("location.longitude", undefined);
                             }}
-                            className="text-right"
+                            className={SUGGESTION_ITEM_CLASS}
                           >
                             {streetOption}
                           </CommandItem>
@@ -393,57 +418,60 @@ export function Step2Location() {
                   </Command>
                 </div>
               )}
-              <FormMessage />
+              <FormMessage className="text-xs" />
             </FormItem>
           )}
         />
       </div>
 
-      <FormField
-        control={form.control}
-        name="location.street_number"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>מספר בית</FormLabel>
-            <FormControl>
-              <Input
-                placeholder="הקלד מספר רחוב..."
-                type="number"
-                value={field.value || ""}
-                onChange={(e) => {
-                  field.onChange(Number(e.target.value));
-                  form.setValue("location.latitude", undefined);
-                  form.setValue("location.longitude", undefined);
-                }}
-                className="text-right"
-                disabled={!street}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <div className="grid gap-5 sm:grid-cols-[10rem_1fr]">
+        <FormField
+          control={form.control}
+          name="location.street_number"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>מספר בית</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="הקלד מספר רחוב..."
+                  type="number"
+                  inputMode="numeric"
+                  value={field.value || ""}
+                  onChange={(e) => {
+                    field.onChange(Number(e.target.value));
+                    form.setValue("location.latitude", undefined);
+                    form.setValue("location.longitude", undefined);
+                  }}
+                  disabled={!street}
+                />
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )}
+        />
 
-      <FormField
-        control={form.control}
-        name="location.location_details"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>פרטים נוספים על המיקום</FormLabel>
-            <FormControl>
-              <Input
-                {...field}
-                placeholder="כניסה, קומה, או הוראות הגעה נוספות"
-                className="text-right"
-                onChange={(e) => {
-                  field.onChange(e.target.value);
-                }}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+        <FormField
+          control={form.control}
+          name="location.location_details"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                פרטים נוספים על המיקום <span className="font-normal text-ink-3">(רשות)</span>
+              </FormLabel>
+              <FormControl>
+                <Input
+                  {...field}
+                  placeholder="כניסה, קומה, או הוראות הגעה נוספות"
+                  onChange={(e) => {
+                    field.onChange(e.target.value);
+                  }}
+                />
+              </FormControl>
+              <FormMessage className="text-xs" />
+            </FormItem>
+          )}
+        />
+      </div>
     </div>
   );
 }

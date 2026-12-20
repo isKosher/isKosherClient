@@ -4,9 +4,10 @@ import { useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Step1BusinessDetails } from "./(stepsCreateBusiness)/step-1-business-details";
 import { Step2Location } from "./(stepsCreateBusiness)/step-2-location";
 import { Step3FoodAndKosher } from "./(stepsCreateBusiness)/step-3-food-and-kosher";
@@ -135,78 +136,95 @@ export function KosherBusinessForm() {
 
   const CurrentStepComponent = steps[currentStep].component;
 
+  const isLastStep = currentStep === steps.length - 1;
+
   return (
     <FormProvider {...methods}>
-      <form onSubmit={methods.handleSubmit(onSubmit)} className="space-y-8 max-w-2xl mx-auto">
-        <div className="mb-8">
-          <div className="flex justify-between items-center">
-            {steps.map((step, index) => (
-              <StepIndicator
-                key={index}
-                currentStep={currentStep}
-                stepIndex={index}
-                title={step.title}
-                isValid={stepValidity[index] || false}
-                isActive={currentStep === index}
-                wasAttempted={attemptedSteps[index] || false}
-              />
-            ))}
+      <form onSubmit={methods.handleSubmit(onSubmit)}>
+        {/* No overflow-hidden: step 2's inline city/street suggestion lists are absolutely positioned and must not be clipped. */}
+        <Card className="shadow-lift">
+          {/* Progress */}
+          <nav aria-label="שלבי הוספת העסק" className="border-b border-line px-4 pb-5 pt-5 sm:px-8 md:pb-6 md:pt-7">
+            <p className="mb-4 text-sm text-ink-3 md:hidden" aria-live="polite">
+              <span>{`שלב ${currentStep + 1} מתוך ${steps.length}`}</span>
+              <span aria-hidden className="mx-1.5">
+                ·
+              </span>
+              <span className="font-semibold text-ink">{steps[currentStep].title}</span>
+            </p>
+            <ol className="flex items-start">
+              {steps.map((step, index) => (
+                <StepIndicator
+                  key={index}
+                  currentStep={currentStep}
+                  stepIndex={index}
+                  title={step.title}
+                  isValid={stepValidity[index] || false}
+                  isActive={currentStep === index}
+                  wasAttempted={attemptedSteps[index] || false}
+                  isLast={index === steps.length - 1}
+                />
+              ))}
+            </ol>
+          </nav>
+
+          {/* Current step */}
+          <div className="px-4 py-6 sm:px-8 sm:py-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 12 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                className="min-h-[360px]"
+              >
+                <CurrentStepComponent />
+              </motion.div>
+            </AnimatePresence>
           </div>
-          <div className="mt-4 h-2 bg-gray-200 rounded-full">
-            <div
-              className="h-full bg-sky-600 rounded-full transition-all duration-300 ease-in-out"
-              style={{ width: `${((currentStep + 1) / steps.length) * 100}%` }}
-            ></div>
-          </div>
-        </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-            className="min-h-[400px]"
-          >
-            <CurrentStepComponent />
-          </motion.div>
-        </AnimatePresence>
-
-        <div className="flex justify-between mt-8">
-          <Button
-            type="button"
-            onClick={nextStep}
-            disabled={currentStep === steps.length - 1 || isSubmitting}
-            className="w-28"
-          >
-            הבא
-          </Button>
-          <Button
-            type="button"
-            onClick={prevStep}
-            disabled={currentStep === 0 || isSubmitting}
-            variant="outline"
-            className="w-28"
-          >
-            הקודם
-          </Button>
-        </div>
-
-        {currentStep === steps.length - 1 && (
-          <div className="flex justify-center">
-            <Button type="submit" disabled={isSubmitting} className="w-full md:w-auto">
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="ml-2 h-4 w-4 animate-spin" />
-                  שולח...
-                </>
-              ) : (
-                "שלח טופס"
-              )}
+          {/* Navigation: previous on the start side, next / save on the end side */}
+          <div className="flex flex-col-reverse gap-3 rounded-b-[calc(var(--radius)+3px)] border-t border-line bg-paper/60 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+            <Button
+              type="button"
+              onClick={prevStep}
+              disabled={currentStep === 0 || isSubmitting}
+              variant="outline"
+              className="w-full sm:w-auto sm:min-w-32"
+            >
+              <ChevronRight aria-hidden />
+              הקודם
             </Button>
+
+            {isLastStep ? (
+              <Button key="submit" type="submit" disabled={isSubmitting} className="w-full sm:w-auto sm:min-w-40">
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="animate-spin" aria-hidden />
+                    שומר את העסק…
+                  </>
+                ) : (
+                  <>
+                    שמירת העסק
+                    <ChevronLeft aria-hidden />
+                  </>
+                )}
+              </Button>
+            ) : (
+              <Button
+                key="next"
+                type="button"
+                onClick={nextStep}
+                disabled={currentStep === steps.length - 1 || isSubmitting}
+                className="w-full sm:w-auto sm:min-w-32"
+              >
+                הבא
+                <ChevronLeft aria-hidden />
+              </Button>
+            )}
           </div>
-        )}
+        </Card>
       </form>
     </FormProvider>
   );

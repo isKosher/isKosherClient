@@ -1,5 +1,6 @@
 import { ServerPayload } from "@/types";
 import { FormData } from "./schemaCreateBusiness";
+import { toIsraelIsoDate } from "./kosher";
 
 export async function transformFormDataToServerPayload(formData: FormData): Promise<ServerPayload> {
   // Get coordinates from address using a geocoding service
@@ -29,7 +30,8 @@ export async function transformFormDataToServerPayload(formData: FormData): Prom
     },
     kosher_certificate: {
       certificate: formData.kosher_certificate.certificate,
-      expiration_date: formData.kosher_certificate.expiration_date.toISOString().split("T")[0],
+      // The picker returns local midnight of the chosen day; toISOString() (UTC) would store the previous day.
+      expiration_date: toIsraelIsoDate(formData.kosher_certificate.expiration_date),
     },
   };
 }

@@ -1,195 +1,292 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, SearchIcon, XCircle } from "lucide-react";
+import { useState, useEffect, useRef, useId, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Loader2, MapPin, Search, X } from "lucide-react";
 import type { BusinessSearchResult } from "@/types";
 import { getSearchTerm } from "@/app/actions/businessesAction";
-import { useRouter } from "next/navigation";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { useOnClickOutside } from "@/hooks/useOnClickOutside";
+import { cn } from "@/lib/utils";
 
-export default function SearchComponent() {
+const MIN_CHARS = 2;
+// Hebrew & Latin letters, digits, spaces and the punctuation common in Hebrew names (geresh, gershayim, hyphen).
+const VALID_TERM = /^[֐-׿a-zA-Z0-9\s'"׳״\-.]+$/;
+
+/** Highlights the part of `text` that matches `query`. */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  const idx = q ? text.indexOf(q) : -1;
+  if (idx < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="rounded-sm bg-gold-tint px-0.5 text-ink">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
+export default function SearchComponent({ autoFocus = false }: { autoFocus?: boolean }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<BusinessSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [showResults, setShowResults] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const router = useRouter();
   const searchRef = useRef<HTMLDivElement>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const minChars = 2;
+  const listRef = useRef<HTMLUListElement>(null);
+  const listboxId = useId();
+  const optionId = (i: number) => `${listboxId}-opt-${i}`;
 
-  useOnClickOutside(searchRef, () => {
+  const closeResults = () => {
     setShowResults(false);
-  });
+    setActiveIndex(-1);
+  };
+
+  useOnClickOutside(searchRef, closeResults);
+
+  const trimmed = searchTerm.trim();
+  const isValid = trimmed.length >= MIN_CHARS && VALID_TERM.test(trimmed);
+  // The options listbox is rendered (and keyboard-navigable) only in this state.
+  const listVisible = showResults && isValid && !loading && !failed && searchResults.length > 0;
 
   useEffect(() => {
-    const handleEscKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setShowResults(false);
-      }
-    };
-
-    document.addEventListener("keydown", handleEscKey);
-    return () => {
-      document.removeEventListener("keydown", handleEscKey);
-    };
-  }, []);
-
-  useEffect(() => {
-    const isValidSearchTerm = (term: string) => /^[\u0590-\u05FFa-zA-Z0-9\s]+$/.test(term);
-
-    if (!isValidSearchTerm(searchTerm) || searchTerm.length < minChars) {
+    setActiveIndex(-1);
+    if (!isValid) {
       setSearchResults([]);
-      if (searchTerm.length === 0) {
-        setShowResults(false);
-      }
+      setLoading(false);
+      setFailed(false);
+      if (searchTerm.length === 0) setShowResults(false);
       return;
     }
 
-    if (searchTerm.length >= minChars) {
-      setShowResults(true);
-    }
+    setShowResults(true);
+    setLoading(true);
+    let cancelled = false;
 
-    const fetchResults = async () => {
-      setLoading(true);
+    const delayDebounce = setTimeout(async () => {
       try {
-        const data = await getSearchTerm(searchTerm);
-
+        const data = await getSearchTerm(trimmed);
+        if (cancelled) return;
         const sortedResults = data
-          .filter((business: BusinessSearchResult) => business.match_score != null && !isNaN(business.match_score))
-          .map((business: BusinessSearchResult) => ({
-            ...business,
-            match_score: Number.parseFloat(business.match_score.toString()),
-          }))
-          .sort((a: BusinessSearchResult, b: BusinessSearchResult) => b.match_score - a.match_score)
+          .filter((business) => business.match_score != null && !isNaN(business.match_score))
+          .map((business) => ({ ...business, match_score: Number.parseFloat(business.match_score.toString()) }))
+          .sort((a, b) => b.match_score - a.match_score)
           .slice(0, 50);
-
         setSearchResults(sortedResults);
-
-        if (sortedResults.length > 0) {
-          setShowResults(true);
-        }
+        setFailed(false);
       } catch (error) {
         console.error("Error fetching search results:", error);
+        if (!cancelled) {
+          setSearchResults([]);
+          setFailed(true);
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
-
-    const delayDebounce = setTimeout(() => {
-      fetchResults();
     }, 300);
 
-    return () => clearTimeout(delayDebounce);
-  }, [searchTerm]);
+    return () => {
+      cancelled = true;
+      clearTimeout(delayDebounce);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trimmed, isValid]);
+
+  // Keep the keyboard-highlighted option in view.
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeIndex]);
 
   const handleResultClick = (businessId: string) => {
     setShowResults(false);
-    setSearchTerm("");
-    setTimeout(() => {
-      router.push(`/business/${businessId}`);
-    }, 0);
+    router.push(`/business/${businessId}`);
   };
 
   const clearSearch = () => {
     setSearchTerm("");
+    setShowResults(false);
     inputRef.current?.focus();
   };
 
-  const renderSearchResults = () => {
-    if (loading) {
-      return (
-        <div className="space-y-2 py-2">
-          {[1, 2, 3].map((index) => (
-            <div key={index} className="flex items-start gap-2 px-4 py-2">
-              <Skeleton className="h-12 w-full rounded-md" />
-            </div>
-          ))}
-        </div>
-      );
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      if (showResults) {
+        e.preventDefault();
+        closeResults();
+      } else if (searchTerm) {
+        clearSearch();
+      }
+      return;
     }
-
-    if (searchResults.length === 0 && searchTerm.length >= minChars) {
-      return (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <p className="text-gray-500">לא נמצאו תוצאות ל-{searchTerm}</p>
-        </div>
-      );
+    // Only act on the list the user can actually see (not while a new query is loading).
+    if (!listVisible) {
+      if (e.key === "ArrowDown" && searchResults.length && !loading) {
+        e.preventDefault();
+        setShowResults(true);
+      }
+      return;
     }
-
-    if (searchResults.length > 0) {
-      return (
-        <ScrollArea className="max-h-96 overflow-y-auto">
-          {searchResults.map((restaurant) => (
-            <div
-              key={restaurant.business_id}
-              className="p-4 hover:bg-gray-100 cursor-pointer flex flex-col border-b border-gray-100 last:border-0 transition-colors duration-200"
-              onClick={() => handleResultClick(restaurant.business_id)}
-            >
-              <p className="font-bold text-lg">{restaurant.business_name}</p>
-              <p className="text-sm text-gray-600">
-                {restaurant.address}, {restaurant.city}
-              </p>
-            </div>
-          ))}
-        </ScrollArea>
-      );
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setShowResults(true);
+      setActiveIndex((i) => (i + 1) % searchResults.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setShowResults(true);
+      setActiveIndex((i) => (i <= 0 ? searchResults.length - 1 : i - 1));
+    } else if (e.key === "Enter") {
+      const target = searchResults[activeIndex >= 0 ? activeIndex : 0];
+      if (target) {
+        e.preventDefault();
+        handleResultClick(target.business_id);
+      }
     }
-
-    return (
-      <div className="flex flex-col items-center justify-center py-8 text-center">
-        <SearchIcon className="h-12 w-12 text-gray-300 mb-2" />
-        <p className="text-gray-500">הזן לפחות {minChars} תווים לחיפוש</p>
-      </div>
-    );
   };
 
-  return (
-    <div ref={searchRef} className="relative w-full text-right">
-      <div className="relative">
-        <SearchIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-5 w-5" />
+  const status = useMemo(() => {
+    if (!showResults) return "";
+    if (loading) return "מחפש…";
+    if (failed) return "החיפוש נכשל";
+    if (isValid)
+      return searchResults.length === 1
+        ? "נמצאה תוצאה אחת"
+        : searchResults.length
+          ? `נמצאו ${searchResults.length} תוצאות`
+          : "לא נמצאו תוצאות";
+    return "";
+  }, [showResults, loading, failed, isValid, searchResults.length]);
 
-        <Input
+  const open = showResults && (isValid || searchTerm.length > 0);
+
+  return (
+    <div ref={searchRef} className="relative w-full">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-3"
+          aria-hidden
+        />
+        <input
           ref={inputRef}
+          type="search"
           dir="rtl"
-          className="w-full pr-10 pl-10 py-6 text-md rounded-full border border-gray-300 focus-visible:ring-indigo-500"
-          placeholder="חפש לפי מיקום או שם בית עסק..."
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listVisible ? listboxId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={listVisible && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+          aria-label="חיפוש מסעדה לפי שם, רחוב או עיר"
+          autoComplete="off"
+          enterKeyHint="search"
+          autoFocus={autoFocus}
+          className={cn(
+            "h-14 w-full rounded-xl border border-input bg-surface pe-12 ps-12 text-base text-ink transition-[border-color,box-shadow] placeholder:text-ink-3",
+            "hover:border-ink-3/60 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10",
+            "[&::-webkit-search-cancel-button]:hidden",
+            open && "rounded-b-none border-b-line focus:ring-0"
+          )}
+          placeholder="שם מסעדה, רחוב או עיר…"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          onKeyDown={onKeyDown}
           onFocus={() => {
-            if (searchTerm.length >= minChars) {
-              setShowResults(true);
-            }
+            if (isValid) setShowResults(true);
           }}
         />
 
-        {searchTerm && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute left-2 top-1/2 transform -translate-y-1/2"
-            onClick={clearSearch}
-          >
-            <XCircle className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-          </Button>
-        )}
-
-        {loading && (
-          <div className="absolute left-10 top-1/2 transform -translate-y-1/2">
-            <Loader2 className="h-5 w-5 animate-spin text-gray-500" />
-          </div>
-        )}
+        <div className="absolute end-2 top-1/2 flex -translate-y-1/2 items-center">
+          {loading && <Loader2 className="me-1 h-4 w-4 animate-spin text-ink-3" aria-hidden />}
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={clearSearch}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-sunken hover:text-ink"
+              aria-label="ניקוי החיפוש"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {showResults && (
-        <div ref={resultsRef} className="absolute w-full mt-1 z-50" style={{ maxHeight: "70vh" }}>
-          <Card className="w-full border border-gray-200 shadow-lg">
-            <CardContent className="p-0">{renderSearchResults()}</CardContent>
-          </Card>
+      <div role="status" aria-live="polite" className="sr-only">
+        {status}
+      </div>
+
+      {open && (
+        <div className="absolute inset-x-0 top-full z-40 overflow-hidden rounded-b-xl border border-t-0 border-primary bg-surface shadow-float">
+          {loading && searchResults.length === 0 ? (
+            <ul className="space-y-1 p-2" aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="flex items-center gap-3 rounded-lg px-3 py-3">
+                  <div className="shimmer h-9 w-9 rounded-lg bg-sunken" />
+                  <div className="flex-1 space-y-2">
+                    <div className="shimmer h-3.5 w-1/3 rounded bg-sunken" />
+                    <div className="shimmer h-3 w-1/2 rounded bg-sunken" />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : failed ? (
+            <p className="px-5 py-6 text-center text-sm text-ink-2">החיפוש לא הצליח. בדקו את החיבור ונסו שוב.</p>
+          ) : !isValid ? (
+            <p className="px-5 py-6 text-center text-sm text-ink-3">
+              {trimmed.length < MIN_CHARS
+                ? `הקלידו לפחות ${MIN_CHARS} תווים כדי לחפש`
+                : "אפשר לחפש באותיות, מספרים ורווחים בלבד"}
+            </p>
+          ) : searchResults.length === 0 ? (
+            <div className="px-5 py-6 text-center">
+              <p className="text-sm font-medium text-ink">לא מצאנו מקום בשם &quot;{trimmed}&quot;</p>
+              <p className="mt-1 text-sm text-ink-3">נסו שם של עיר או רחוב, או חפשו לפי מיקום.</p>
+            </div>
+          ) : (
+            <ul
+              id={listboxId}
+              ref={listRef}
+              role="listbox"
+              aria-label="תוצאות חיפוש"
+              className="max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain p-1.5"
+            >
+              {searchResults.map((restaurant, i) => (
+                <li
+                  key={restaurant.business_id}
+                  id={optionId(i)}
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  className={cn(
+                    "group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 transition-colors",
+                    i === activeIndex ? "bg-primary-tint" : "hover:bg-paper"
+                  )}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => handleResultClick(restaurant.business_id)}
+                >
+                  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sunken text-ink-3">
+                    <MapPin className="h-4 w-4" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-ink">
+                      <Highlight text={restaurant.business_name} query={trimmed} />
+                    </span>
+                    <span className="block truncate text-sm text-ink-3">
+                      <Highlight text={[restaurant.address, restaurant.city].filter(Boolean).join(", ")} query={trimmed} />
+                    </span>
+                  </span>
+                  <ArrowLeft
+                    className={cn(
+                      "h-4 w-4 shrink-0 text-primary transition-opacity",
+                      i === activeIndex ? "opacity-100" : "opacity-0"
+                    )}
+                    aria-hidden
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

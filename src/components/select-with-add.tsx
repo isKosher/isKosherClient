@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Popover, PopoverTrigger, PopoverContent } from "@radix-ui/react-popover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Command, CommandInput, CommandList, CommandItem, CommandEmpty } from "@/components/ui/command";
-import { Plus, X, ChevronDown, Search, Check } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, X, ChevronDown, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Option } from "@/types";
 
 interface SelectWithAddProps {
@@ -33,6 +35,9 @@ export default function SelectWithAdd({
   const [showAddInput, setShowAddInput] = useState(false);
   const [newOptionName, setNewOptionName] = useState("");
   const [error, setError] = useState("");
+  const baseId = useId();
+  const triggerId = `${baseId}-trigger`;
+  const errorId = `${baseId}-error`;
 
   const selectedOption = options.find((opt) => opt.name === value);
 
@@ -92,70 +97,84 @@ export default function SelectWithAdd({
   };
 
   return (
-    <div className={`relative ${className}`}>
-      {label && <label className="block text-sm font-medium text-[#1A365D] mb-2">{label}</label>}
+    <div className={cn("relative", className)}>
+      {label && (
+        <label htmlFor={triggerId} className="mb-1.5 block text-sm font-medium text-ink">
+          {label}
+        </label>
+      )}
 
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger asChild>
           <Button
+            id={triggerId}
             variant="outline"
-            className="w-full justify-between border-sky-200 hover:border-sky-300 focus:border-sky-500 bg-white"
+            className="group h-11 w-full justify-between gap-2 rounded-lg border-input bg-surface px-3.5 text-start text-sm font-normal hover:border-ink-3/60 hover:bg-surface focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-primary/15 focus-visible:ring-offset-0 active:translate-y-0 data-[state=open]:border-primary data-[state=open]:ring-[3px] data-[state=open]:ring-primary/15"
             onClick={() => setIsOpen(!isOpen)}
           >
-            <span className={`${selectedOption ? "text-[#1A365D]" : "text-gray-500"}`}>
+            <span className={cn("truncate", selectedOption ? "text-ink" : "text-ink-3")}>
               {selectedOption ? selectedOption.name : placeholder}
             </span>
-            <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+            <ChevronDown
+              className={cn("h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200", isOpen && "rotate-180")}
+              aria-hidden="true"
+            />
           </Button>
         </PopoverTrigger>
 
         <PopoverContent
-          className="w-[var(--radix-popover-trigger-width)] p-0 border border-sky-200 bg-white shadow-lg rounded-lg z-50"
+          className="z-50 w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-lg border border-line bg-surface p-0 text-ink shadow-float data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95"
           align="start"
           side="bottom"
           sideOffset={4}
           avoidCollisions={false}
           sticky="always"
+          dir="rtl"
         >
-          <Command className="max-h-80">
-            <div className="flex items-center border-b border-sky-100 px-3">
-              <Search className="mr-2 h-4 w-4 shrink-0 text-gray-400" />
-              <CommandInput
-                placeholder="חפש אפשרות..."
-                className="flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
+          <Command className="max-h-80 rounded-none bg-surface">
+            <CommandInput
+              placeholder="חפש אפשרות..."
+              className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm text-ink outline-none placeholder:text-ink-3 disabled:cursor-not-allowed disabled:opacity-50"
+            />
 
-            <CommandList className="max-h-48 overflow-y-auto">
-              <CommandEmpty className="py-6 text-center text-sm text-gray-500">לא נמצאו תוצאות</CommandEmpty>
+            <CommandList className="max-h-48 overflow-y-auto p-1">
+              <CommandEmpty className="py-6 text-center text-sm text-ink-3">לא נמצאו תוצאות</CommandEmpty>
 
               {options.map((option) => {
                 const isSelected = selectedItems.includes(option.name);
+                const isCurrent = !isSelected && option.name === value;
 
                 return (
                   <CommandItem
                     key={option.id}
                     onSelect={() => handleSelect(option)}
-                    className={`flex items-center justify-between cursor-pointer px-3 py-2 relative ${
+                    className={cn(
+                      "relative flex min-h-10 items-center justify-between gap-2 rounded-md px-2.5 py-2",
                       isSelected
-                        ? "bg-sky-50 text-sky-700 opacity-60 cursor-not-allowed"
-                        : "hover:bg-sky-50 text-[#1A365D]"
-                    }`}
+                        ? "cursor-not-allowed text-ink-3"
+                        : "cursor-pointer text-ink data-[selected='true']:bg-sunken data-[selected=true]:text-ink",
+                      isCurrent &&
+                        "bg-primary-tint font-medium text-primary data-[selected='true']:bg-primary-tint data-[selected=true]:text-primary"
+                    )}
                     disabled={isSelected}
                   >
-                    <div className="flex items-center gap-2">
-                      {isSelected && <Check className="h-4 w-4 text-sky-600" />}
-                      <span className={`font-medium ${isSelected ? "line-through" : ""}`}>{option.name}</span>
-                      {isSelected && (
-                        <span className="text-xs text-sky-600 bg-sky-100 px-2 py-0.5 rounded-full">נבחר</span>
-                      )}
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+                        {(isSelected || isCurrent) && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
+                      </span>
+                      <span className="truncate">{option.name}</span>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
+                      {isSelected && (
+                        <Badge variant="accent" className="rounded-full">
+                          נבחר
+                        </Badge>
+                      )}
                       {option.isCustom && !isSelected && (
-                        <span className="text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+                        <Badge variant="outline" className="rounded-full">
                           מותאם אישית
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </CommandItem>
@@ -165,9 +184,9 @@ export default function SelectWithAdd({
           </Command>
 
           {allowCustom && (
-            <div className="border-t border-sky-100 bg-sky-25">
+            <div className="border-t border-line bg-paper">
               {showAddInput ? (
-                <div className="p-3 space-y-3">
+                <div className="space-y-2 p-3">
                   <div className="flex items-center gap-2">
                     <Input
                       value={newOptionName}
@@ -177,42 +196,41 @@ export default function SelectWithAdd({
                       }}
                       placeholder="הזן אפשרות חדשה"
                       onKeyDown={handleKeyDown}
-                      className="border-sky-200 focus:border-sky-500"
+                      className="h-10"
+                      aria-label="שם האפשרות החדשה"
+                      aria-invalid={!!error}
+                      aria-describedby={error ? errorId : undefined}
                       autoFocus
                     />
-                    <Button
-                      type="button"
-                      onClick={handleAddCustom}
-                      disabled={!newOptionName.trim()}
-                      className="bg-[#1A365D] hover:bg-[#2D4A6D] text-white px-4"
-                      size="sm"
-                    >
+                    <Button type="button" onClick={handleAddCustom} disabled={!newOptionName.trim()} className="shrink-0">
                       הוסף
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
+                      size="icon"
                       onClick={handleCancelAdd}
-                      size="sm"
-                      className="text-gray-500 hover:text-gray-700 hover:bg-gray-100"
+                      className="shrink-0"
+                      aria-label="ביטול הוספה"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                   {error && (
-                    <div className="text-red-500 text-xs bg-red-50 border border-red-200 rounded px-2 py-1">
+                    <p id={errorId} role="alert" className="text-xs font-medium text-destructive">
                       {error}
-                    </div>
+                    </p>
                   )}
                 </div>
               ) : (
-                <div className="p-2">
+                <div className="p-1.5">
                   <Button
+                    type="button"
                     variant="ghost"
-                    className="w-full justify-center gap-2 text-[#1A365D] hover:bg-sky-50 hover:text-[#1A365D]"
+                    className="w-full justify-center gap-2 font-medium text-primary hover:bg-primary-tint hover:text-primary"
                     onClick={() => setShowAddInput(true)}
                   >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4" aria-hidden="true" />
                     הוסף אפשרות חדשה
                   </Button>
                 </div>

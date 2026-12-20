@@ -5,8 +5,12 @@ import { Loader2 } from "lucide-react";
 
 const KosherBusinessForm = dynamic(() => import("./kosher-business-form").then((mod) => mod.KosherBusinessForm), {
   loading: () => (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <Loader2 className="h-8 w-8 animate-spin text-sky-600" />
+    <div
+      role="status"
+      className="flex min-h-[400px] flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface"
+    >
+      <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
+      <span className="text-sm text-ink-3">טוען את הטופס…</span>
     </div>
   ),
   ssr: false, // Disable server-side rendering

@@ -1,11 +1,11 @@
 import React from "react";
+import { SealMark } from "@/components/brand/logo";
 
 export default function LoadingPage() {
   return (
-    <div className="flex justify-center items-center h-screen bg-zinc-50 z-50">
-      <h1 className="loading-text wave-box is-kosher-font text-9xl  ">
-        isKosher
-      </h1>
+    <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4" role="status" aria-label="טוען">
+      <SealMark className="h-14 w-14 animate-pulse" />
+      <span className="text-sm text-ink-3">טוען…</span>
     </div>
   );
 }

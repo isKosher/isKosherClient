@@ -27,7 +27,7 @@ export const formSchema = z.object({
   }),
   business_type: z.object({
     id: z.string().optional(),
-    name: z.string().min(2, { message: "סוג העסק חייב להכיל לפחות 2 תווים" }),
+    name: z.string().min(2, { message: "יש לבחור סוג עסק" }),
     isCustom: z.boolean().default(false),
   }),
   kosher_types: z

@@ -2,6 +2,7 @@
 import { useRef, useState, useEffect } from "react";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export default function BusinessesAdminSearch({
   value,
@@ -46,57 +47,47 @@ export default function BusinessesAdminSearch({
   }, [open]);
 
   return (
-    <div className={`relative flex items-center transition-all duration-200 ${className}`} ref={wrapperRef} dir="rtl">
+    <div className={cn("relative flex items-center gap-1.5", className)} ref={wrapperRef} dir="rtl">
       <button
-        className={`search-anim-btn flex items-center justify-center rounded-full p-2 hover:bg-sky-100 active:bg-sky-200 transition
-          border border-sky-200 shadow-sm
-          ${open ? "bg-sky-50 border-sky-300" : ""}
-        `}
-        aria-label={open ? "סגור חיפוש" : "חיפוש"}
+        className={cn(
+          "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-ink-2 transition-colors",
+          "hover:border-ink-3 hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          open ? "border-primary/40 bg-primary-tint text-primary" : "border-line-strong bg-surface"
+        )}
+        aria-label="חיפוש עסק"
+        aria-expanded={open}
         onClick={() => setOpen(true)}
         type="button"
         tabIndex={0}
       >
-        <Search className="w-5 h-5 text-[#1A365D]" />
+        <Search className="h-4 w-4" aria-hidden />
       </button>
       <div
-        className={`absolute top-1/2 -translate-y-1/2 transition-all duration-300
-          ${open ? "opacity-100 pointer-events-auto scale-100" : "opacity-0 pointer-events-none scale-95"}
-          z-50
-        `}
-        style={{
-          left: "48px",
-          width: open ? 180 : 0,
-          minWidth: open ? 120 : 0,
-        }}
-        dir="rtl"
+        className={cn(
+          "relative transition-[width,opacity,visibility] duration-300 ease-out motion-reduce:transition-none",
+          open ? "visible w-32 opacity-100 sm:w-52 lg:w-36" : "invisible w-0 overflow-hidden opacity-0"
+        )}
       >
-        <div className="flex items-center gap-1">
-          <Input
-            ref={inputRef}
-            type="text"
-            value={value}
-            onChange={onChange}
-            placeholder={placeholder}
-            className="rounded-full border-sky-200 bg-sky-50 px-4 pr-8 text-[#1A365D] h-9 shadow-md focus:border-sky-400"
-            style={{
-              width: open ? 180 : 0,
-              minWidth: open ? 120 : 0,
-              transition: "width 0.3s cubic-bezier(.4,1,.7,.98)",
-            }}
-            tabIndex={open ? 0 : -1}
-          />
-          <button
-            className="absolute left-2 top-1/2 -translate-y-1/2 p-1 hover:bg-sky-100 rounded-full transition"
-            tabIndex={open ? 0 : -1}
-            style={{ display: value.length ? "block" : "none" }}
-            aria-label="נקה חיפוש"
-            type="button"
-            onClick={() => onChange({ target: { value: "" } } as any)}
-          >
-            <X className="w-4 h-4 text-sky-400" />
-          </button>
-        </div>
+        <Input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={onChange}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          className="h-10 rounded-lg pe-9"
+          tabIndex={open ? 0 : -1}
+        />
+        <button
+          className="absolute end-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          tabIndex={open ? 0 : -1}
+          style={{ display: value.length ? "inline-flex" : "none" }}
+          aria-label="נקה חיפוש"
+          type="button"
+          onClick={() => onChange({ target: { value: "" } } as any)}
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
       </div>
     </div>
   );
